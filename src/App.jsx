@@ -1,0 +1,2841 @@
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowUpRight,
+  Bell,
+  BookOpen,
+  BriefcaseBusiness,
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  CircleHelp,
+  Download,
+  FileSpreadsheet,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  Upload,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  useDashboardQuery,
+  useStudentsQuery,
+  useOrganizationsQuery,
+  useOffersQuery,
+  useDrivesQuery,
+  useCreateStudentMutation,
+  useUpdateStudentMutation,
+  useArchiveStudentsMutation,
+  useImportStudentsMutation,
+} from "./app/store.js";
+import { api } from "./services/api.js";
+const RecruitmentPage = lazy(() => import("./pages/RecruitmentPage.jsx"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.jsx"));
+const OrganizationsPage = lazy(() => import("./pages/OrganizationsPage.jsx"));
+const BulkUploadsPage = lazy(() => import("./pages/BulkUploadsPage.jsx"));
+const CourseSummary = lazy(() => import("./pages/CourseSummary.jsx"));
+const TeamPage = lazy(() => import("./pages/TeamPage.jsx"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"));
+
+const nav = [
+  { label: "Dashboard", to: "/", icon: LayoutDashboard },
+  { label: "Students", to: "/students", icon: GraduationCap },
+  { label: "Placements & offers", to: "/offers", icon: BriefcaseBusiness },
+  { label: "Organizations", to: "/organizations", icon: Building2 },
+  { label: "Campus drives", to: "/drives", icon: CalendarDays },
+  { label: "Recruitment", to: "/recruitment", icon: Activity },
+  { label: "Analytics", to: "/analytics", icon: FileSpreadsheet },
+  { label: "Bulk uploads", to: "/bulk-uploads", icon: Upload },
+  { label: "Team & permissions", to: "/team", icon: ShieldCheck },
+];
+
+function App() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(
+    Boolean(localStorage.getItem("placement_access_token")),
+  );
+  const [user, setUser] = useState(() =>
+    JSON.parse(localStorage.getItem("placement_user") || "{}"),
+  );
+  const location = useLocation();
+  const current =
+    nav.find((item) => item.to === location.pathname)?.label || "Settings";
+  if (!signedIn)
+    return (
+      <Login
+        onSignedIn={(nextUser) => {
+          setUser(nextUser);
+          setSignedIn(true);
+        }}
+      />
+    );
+  const allowedNav = nav.filter(
+    (item) =>
+      item.to === "/" ||
+      (item.to === "/bulk-uploads" || item.to === "/team"
+        ? user.role === "admin"
+        : user.role === "admin" ||
+          user.permissions?.includes(
+            `${item.to === "/students" ? "students" : item.to === "/offers" ? "offers" : item.to === "/organizations" ? "organizations" : item.to === "/drives" ? "drives" : item.to === "/analytics" ? "analytics" : item.to === "/team" ? "team" : "recruitment"}:read`,
+          )),
+  );
+  const authorizedPath =
+    allowedNav.some((item) => item.to === location.pathname) ||
+    location.pathname === "/settings";
+  const signOut = async () => {
+    try {
+      await api.post("/auth/logout");
+    } finally {
+      localStorage.removeItem("placement_access_token");
+      localStorage.removeItem("placement_user");
+      setUser({});
+      setSignedIn(false);
+    }
+  };
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark">
+            <img src="/pimr-logo.jpg" alt="PIMR Logo" />
+          </div>
+          <div>
+            <strong>PIMR Placement</strong>
+            <small>PLACEMENT CELL</small>
+          </div>
+          <button
+            className="mobile-close icon-btn"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <div className="workspace-label">WORKSPACE</div>
+        <nav className="side-nav" aria-label="Main navigation">
+          {allowedNav.map(({ label, to, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `nav-link ${isActive ? "active" : ""}`
+              }
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+              {label === "Team & permissions" && (
+                <span className="nav-lock">
+                  <ShieldCheck size={13} />
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          >
+            <Settings size={17} />
+            <span>Settings</span>
+          </NavLink>
+          <div className="profile-card">
+            <div className="avatar">
+              {(user.name || "PT")
+                .split(" ")
+                .map((x) => x[0])
+                .slice(0, 2)
+                .join("")}
+            </div>
+            <div className="profile-copy">
+              <strong>{user.name || "Placement Team"}</strong>
+              <span>{user.role || "Staff"}</span>
+            </div>
+            <button
+              className="icon-btn"
+              onClick={signOut}
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
+        </div>
+      </aside>
+      {sidebarOpen && (
+        <button
+          aria-label="Close navigation overlay"
+          className="mobile-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <main className="main-area">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              className="icon-btn mobile-menu"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={19} />
+            </button>
+            <span className="breadcrumb-muted">PIMR Gwalior</span>
+            <span className="breadcrumb-slash">/</span>
+            <span>{current}</span>
+          </div>
+          <div className="topbar-actions">
+            <div className="top-avatar" title="Placement staff">
+              {(
+                JSON.parse(localStorage.getItem("placement_user") || "{}")
+                  .name || "PT"
+              )
+                .split(" ")
+                .map((x) => x[0])
+                .slice(0, 2)
+                .join("")}
+            </div>
+          </div>
+        </header>
+        <div className="page-content">
+          {authorizedPath ? (
+            <Suspense
+              fallback={<div className="loading-box">Loading workspace…</div>}
+            >
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route
+                  path="/students"
+                  element={<DataPage type="students" />}
+                />
+                <Route path="/offers" element={<DataPage type="offers" />} />
+                <Route path="/organizations" element={<OrganizationsPage />} />
+                <Route path="/drives" element={<DataPage type="drives" />} />
+                <Route path="/recruitment" element={<RecruitmentPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/bulk-uploads" element={<BulkUploadsPage />} />
+                <Route path="/team" element={<TeamPage />} />
+                <Route
+                  path="/settings"
+                  element={<SettingsPage onProfileUpdated={setUser} />}
+                />
+              </Routes>
+            </Suspense>
+          ) : (
+            <Navigate to="/" replace />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Login({ onSignedIn }) {
+  const [method, setMethod] = useState("phone");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState("phone");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const finishSignIn = (payload) => {
+    localStorage.setItem("placement_access_token", payload.data.accessToken);
+    localStorage.setItem("placement_user", JSON.stringify(payload.data.user));
+    onSignedIn(payload.data.user);
+  };
+  const submitPhone = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api.post("/auth/otp", { phone });
+      setStep("code");
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message ||
+          "Could not request a code. Check the number and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submitCode = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post("/auth/verify", { phone, token: code });
+      finishSignIn(data);
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message || "Could not verify this code.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submitPassword = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post("/auth/password", { email, password });
+      finishSignIn(data);
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message ||
+          "Could not sign in. Check your email and password.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const changeMethod = (next) => {
+    setMethod(next);
+    setStep("phone");
+    setCode("");
+    setPassword("");
+    setError("");
+  };
+  const submit =
+    method === "password"
+      ? submitPassword
+      : step === "phone"
+        ? submitPhone
+        : submitCode;
+  return (
+    <div className="login-page">
+      <section className="login-card">
+        <div className="brand-mark login-mark">
+          <GraduationCap size={20} />
+        </div>
+        <span className="eyebrow">PIMR GWALIOR</span>
+        <h1>Placement Cell</h1>
+        <p>Sign in to manage student placements and campus recruitment.</p>
+        <div
+          className="auth-methods"
+          role="tablist"
+          aria-label="Sign-in method"
+        >
+          <button
+            role="tab"
+            aria-selected={method === "phone"}
+            className={method === "phone" ? "selected" : ""}
+            onClick={() => changeMethod("phone")}
+            type="button"
+          >
+            Phone verification
+          </button>
+          <button
+            role="tab"
+            aria-selected={method === "password"}
+            className={method === "password" ? "selected" : ""}
+            onClick={() => changeMethod("password")}
+            type="button"
+          >
+            Email &amp; password
+          </button>
+        </div>
+        <form onSubmit={submit}>
+          {method === "password" ? (
+            <>
+              <label>
+                Email address
+                <input
+                  autoComplete="username"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@pimr.edu"
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  autoComplete="current-password"
+                  type="password"
+                  minLength="8"
+                  maxLength="256"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                />
+              </label>
+            </>
+          ) : step === "phone" ? (
+            <label>
+              Registered mobile number
+              <input
+                autoComplete="tel"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+              />
+              <small>
+                Enter the number registered with the placement team, including
+                country code.
+              </small>
+            </label>
+          ) : (
+            <>
+              <label>
+                Verification code
+                <input
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="6-digit code"
+                />
+                <small>Enter the code sent to {phone}.</small>
+              </label>
+              <button
+                type="button"
+                className="login-back"
+                onClick={() => {
+                  setStep("phone");
+                  setCode("");
+                  setError("");
+                }}
+              >
+                Change mobile number
+              </button>
+            </>
+          )}
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
+          <button
+            className="button primary-button login-submit"
+            disabled={busy}
+          >
+            {busy
+              ? "Please wait…"
+              : method === "password"
+                ? "Sign in"
+                : step === "phone"
+                  ? "Send verification code"
+                  : "Verify and sign in"}
+          </button>
+        </form>
+        <div className="login-foot">
+          <ShieldCheck size={13} /> Secure staff access
+        </div>
+      </section>
+      <span className="login-attribution">
+        PRESTIGE INSTITUTE OF MANAGEMENT AND RESEARCH · GWALIOR
+      </span>
+    </div>
+  );
+}
+
+function PageHeading({ eyebrow, title, description, action }) {
+  return (
+    <div className="page-heading">
+      <div>
+        <div className="eyebrow">{eyebrow}</div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+function Metric({ label, value, change, good, icon: Icon, foot }) {
+  return (
+    <article className="metric-card">
+      <div className="metric-top">
+        <span>{label}</span>
+        <span className="metric-icon">
+          <Icon size={16} />
+        </span>
+      </div>
+      <div className="metric-value">{value}</div>
+      <div className="metric-foot">
+        {change && (
+          <span className={good ? "trend good" : "trend neutral"}>
+            {good ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{" "}
+            {change}
+          </span>
+        )}
+        <span>{foot}</span>
+      </div>
+    </article>
+  );
+}
+function Dashboard() {
+  const initialFilters = {
+    search: "",
+    school: "",
+    courseId: "",
+    companyId: "",
+    hasOffer: "",
+    level: "",
+    status: "",
+    direction: "asc",
+    page: 1,
+  };
+  const [filters, setFilters] = useState(initialFilters);
+  const [selected, setSelected] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [importRows, setImportRows] = useState(null);
+  const [importMessage, setImportMessage] = useState("");
+  const [busyExport, setBusyExport] = useState("");
+  const fileRef = useRef(null);
+  const { data, isLoading, isError } = useDashboardQuery(filters);
+  const d = data?.data;
+  const m = d?.metrics;
+  const preview = d?.studentPreview;
+  const opts = d?.filterOptions;
+  const [archiveStudents, { isLoading: archiving }] =
+    useArchiveStudentsMutation();
+  const [importStudents, { isLoading: importing }] =
+    useImportStudentsMutation();
+  const setFilter = (key, value) => {
+    setFilters((current) => ({ ...current, [key]: value, page: 1 }));
+    setSelected([]);
+  };
+  const resetFilters = () => {
+    setFilters(initialFilters);
+    setSelected([]);
+  };
+  const fetchAllRows = async (format) => {
+    const { data: response } = await api.get("/analytics/dashboard", {
+      params: { ...filters, export: "true", format },
+    });
+    return response.data.studentPreview.items || [];
+  };
+  const download = async (format) => {
+    setBusyExport(format);
+    setImportMessage("");
+    try {
+      const rows = await fetchAllRows(format);
+      const columns = [
+        ["serial", "S.No."],
+        ["scholarNumber", "Scholar No."],
+        ["name", "Student"],
+        ["phone", "Phone"],
+        ["email", "Email"],
+        ["course", "Course"],
+        ["specialization", "Specialization"],
+        ["status", "Status"],
+        ["offerCount", "Offers"],
+        ["highestOffer", "Highest Offer (LPA)"],
+        ["highestOfferCompany", "Highest Offer Company"],
+        ["joined", "Joined"],
+      ];
+      if (format === "csv") {
+        const csv = [
+          columns.map((x) => x[1]),
+          ...rows.map((row) =>
+            columns.map(([key]) =>
+              row[key] === true
+                ? "Yes"
+                : row[key] === false
+                  ? "No"
+                  : (row[key] ?? ""),
+            ),
+          ),
+        ]
+          .map((row) =>
+            row
+              .map((value) => `"${String(value).replaceAll('"', '""')}"`)
+              .join(","),
+          )
+          .join("\r\n");
+        saveFile(
+          new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
+          `placement-students-${Date.now()}.csv`,
+        );
+      } else {
+        const ExcelJS = (await import("exceljs")).default;
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Students");
+        sheet.addRow(columns.map((x) => x[1]));
+        rows.forEach((row) =>
+          sheet.addRow(
+            columns.map(([key]) =>
+              row[key] === true
+                ? "Yes"
+                : row[key] === false
+                  ? "No"
+                  : (row[key] ?? ""),
+            ),
+          ),
+        );
+        sheet.getRow(1).font = { bold: true, color: { argb: "FFE6E9EF" } };
+        sheet.getRow(1).fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FF191D23" },
+        };
+        sheet.columns.forEach((column) => (column.width = 22));
+        const bytes = await workbook.xlsx.writeBuffer();
+        saveFile(
+          new Blob([bytes], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          }),
+          `placement-students-${Date.now()}.xlsx`,
+        );
+      }
+      setImportMessage(`${rows.length} matching student records exported.`);
+    } catch (error) {
+      setImportMessage(
+        error?.response?.data?.error?.message ||
+          "Export failed. Please try again.",
+      );
+    } finally {
+      setBusyExport("");
+    }
+  };
+  const downloadTemplate = async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet("Students");
+    sheet.addRow([
+      "full_name",
+      "scholar_number",
+      "email",
+      "phone",
+      "batch",
+      "specialization",
+      "cgpa",
+      "course_id",
+    ]);
+    sheet.getRow(1).font = { bold: true };
+    sheet.columns.forEach((column) => (column.width = 24));
+    const instructions = workbook.addWorksheet("Instructions");
+    instructions.addRows([
+      ["Column", "Requirement"],
+      ["full_name", "Required"],
+      ["scholar_number", "Required and unique"],
+      ["batch", "Optional graduation year"],
+      [
+        "email, phone, specialization, cgpa, course_id",
+        "Optional; course_id must be a valid course UUID",
+      ],
+    ]);
+    instructions.columns.forEach((column) => (column.width = 54));
+    const bytes = await workbook.xlsx.writeBuffer();
+    saveFile(
+      new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "placement-student-import-template.xlsx",
+    );
+  };
+  const readImport = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    setImportMessage("");
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setImportMessage("Choose an Excel file smaller than 10 MB.");
+      return;
+    }
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await file.arrayBuffer());
+      const sheet =
+        workbook.worksheets.find((item) => item.name === "Students") ||
+        workbook.worksheets[0];
+      if (!sheet) throw new Error("The workbook has no worksheets.");
+      const headers = sheet
+        .getRow(1)
+        .values.slice(1)
+        .map((value) =>
+          String(value ?? "")
+            .trim()
+            .toLowerCase()
+            .replace(/[\s.-]+/g, "_"),
+        );
+      const aliases = {
+        name: "full_name",
+        full_name: "full_name",
+        student_name: "full_name",
+        scholar_no: "scholar_number",
+        scholar_number: "scholar_number",
+        email: "email",
+        phone: "phone",
+        batch: "batch",
+        graduation_year: "batch",
+        specialization: "specialization",
+        cgpa: "cgpa",
+        course_id: "course_id",
+      };
+      const rows = [];
+      sheet.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const item = {};
+        headers.forEach((header, index) => {
+          const key = aliases[header];
+          if (!key) return;
+          const cell = row.getCell(index + 1);
+          const value = cell.value;
+          if (value === null || value === undefined) return;
+          item[key] = ["batch", "cgpa"].includes(key)
+            ? typeof value === "object"
+              ? (value.result ?? value.text)
+              : value
+            : cell.text;
+        });
+        if (item.full_name || item.scholar_number) {
+          item.full_name = String(item.full_name ?? "").trim();
+          item.scholar_number = String(item.scholar_number ?? "").trim();
+          item.batch =
+            item.batch == null || item.batch === "" ? null : Number(item.batch);
+          if (item.cgpa !== undefined) item.cgpa = Number(item.cgpa);
+          rows.push(item);
+        }
+      });
+      if (!headers.includes("full_name") && !headers.includes("name"))
+        throw new Error(
+          "Required column missing: full_name. Download the template for the supported columns.",
+        );
+      if (
+        !headers.includes("scholar_number") &&
+        !headers.includes("scholar_no")
+      )
+        throw new Error("Required column missing: scholar_number.");
+      if (rows.length === 0) throw new Error("No student rows were found.");
+      if (rows.length > 500)
+        throw new Error("Import limit is 500 students per file.");
+      setImportRows(rows);
+    } catch (error) {
+      setImportMessage(
+        error.message ||
+          "Could not read this workbook. Use an unprotected .xlsx file.",
+      );
+    }
+  };
+  const doImport = async () => {
+    setImportMessage("");
+    try {
+      const result = await importStudents(importRows).unwrap();
+      setImportRows(null);
+      setImportMessage(`${result.data.imported} students imported.`);
+    } catch (error) {
+      setImportMessage(
+        error?.data?.error?.details
+          ?.map((item) => `Row ${item.row}: ${item.message}`)
+          .join(" · ") ||
+          error?.data?.error?.message ||
+          "Import failed. Correct the file and try again.",
+      );
+    }
+  };
+  const archiveSelected = async () => {
+    if (
+      !selected.length ||
+      !window.confirm(
+        `Archive ${selected.length} selected student record${selected.length === 1 ? "" : "s"}? Archived records are removed from the active dashboard.`,
+      )
+    )
+      return;
+    try {
+      const { data: result } = await archiveStudents(selected).unwrap();
+      setSelected([]);
+      setImportMessage(`${result.data.archived} student records archived.`);
+    } catch (error) {
+      setImportMessage(
+        error?.data?.error?.message ||
+          "Could not archive the selected records.",
+      );
+    }
+  };
+  const allPageSelected =
+    Boolean(preview?.items?.length) &&
+    preview.items.every((row) => selected.includes(row.id));
+  const metricsCards = [
+    ["Total Students", m?.totalStudents, GraduationCap],
+    ["Eligible Students", m?.eligibleStudents, ShieldCheck],
+    ["Placed (any offer)", m?.placedStudents, BriefcaseBusiness],
+    ["Placement %", m ? `${m.placementRate}%` : null, ArrowUpRight],
+    ["Joined", m?.joined, ArrowUpRight],
+    ["Not Joined", m?.notJoined, ArrowDownRight],
+    ["Left", m?.left, ArrowDownRight],
+    ["Not Placed", m?.notPlaced, Users],
+    ["Withdrawn", m?.withdrawn, Users],
+    ["Debarred", m?.debarred, ShieldCheck],
+    ["Barred from Drives", m?.barredFromDrives, CalendarDays],
+    ["Total Offers", m?.totalOffers, FileSpreadsheet],
+    [
+      "Highest Package Offered (Organizations)",
+      m?.highestPackageOffered == null
+        ? null
+        : `${Number(m.highestPackageOffered).toFixed(2)} LPA`,
+      Building2,
+    ],
+    [
+      "Highest CTC",
+      m?.highestCtc == null ? null : `${Number(m.highestCtc).toFixed(2)} LPA`,
+      ArrowUpRight,
+    ],
+    [
+      "Average CTC",
+      m?.averageCtc == null ? null : `${Number(m.averageCtc).toFixed(2)} LPA`,
+      ArrowUpRight,
+    ],
+  ];
+  return (
+    <>
+      <PageHeading
+        eyebrow="OVERVIEW"
+        title="Dashboard"
+        description="Placement outcomes, package summaries, and student records."
+        action={
+          <button
+            className="button primary-button"
+            onClick={() => setAddOpen(true)}
+          >
+            <Plus size={15} /> Add Student
+          </button>
+        }
+      />
+      {isError && (
+        <div className="notice">
+          <span>Dashboard data could not load.</span> Check API configuration
+          and your analytics/student permissions.
+        </div>
+      )}
+      {importMessage && (
+        <div className="notice dashboard-notice">
+          <span>{importMessage}</span>
+          <button
+            className="icon-btn"
+            onClick={() => setImportMessage("")}
+            aria-label="Dismiss message"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+      <div className="dashboard-toolbar">
+        <NavLink to="/drives" className="button secondary-button">
+          <CalendarDays size={14} /> Campus Drives
+        </NavLink>
+        <button className="button secondary-button" onClick={downloadTemplate}>
+          <FileSpreadsheet size={14} /> Template
+        </button>
+        <button
+          className="button secondary-button"
+          onClick={() => fileRef.current?.click()}
+        >
+          <Plus size={14} /> Import Excel
+        </button>
+        <input
+          ref={fileRef}
+          hidden
+          type="file"
+          accept=".xlsx"
+          onChange={readImport}
+        />
+        <button
+          className="button secondary-button"
+          disabled={Boolean(busyExport) || isLoading}
+          onClick={() => download("xlsx")}
+        >
+          <Download size={14} />
+          {busyExport === "xlsx" ? "Exporting…" : "Export Excel"}
+        </button>
+        <button
+          className="button secondary-button"
+          disabled={Boolean(busyExport) || isLoading}
+          onClick={() => download("csv")}
+        >
+          <Download size={14} />
+          {busyExport === "csv" ? "Exporting…" : "Export CSV"}
+        </button>
+        <button
+          className="button danger-button"
+          disabled={!selected.length || archiving}
+          onClick={archiveSelected}
+        >
+          <X size={14} />
+          {archiving
+            ? "Archiving…"
+            : `Delete data${selected.length ? ` (${selected.length})` : ""}`}
+        </button>
+        <details className="import-help">
+          <summary>Excel import instructions</summary>
+          <p>
+            Use the template headers. Required: full_name and scholar_number.
+            Graduation year, email, phone, course_id, specialization, and cgpa
+            are optional. Imports accept up to 500 rows per file. Existing
+            identifiers are reported as conflicts.
+          </p>
+        </details>
+      </div>
+      <input
+        className="dashboard-search"
+        value={filters.search}
+        onChange={(event) => setFilter("search", event.target.value)}
+        placeholder="Search by scholar number, student name, or company…"
+        aria-label="Search dashboard students"
+      />
+      <section className="filter-grid" aria-label="Dashboard filters">
+        <label>
+          School
+          <select
+            value={filters.school}
+            onChange={(event) => setFilter("school", event.target.value)}
+          >
+            <option value="">All schools</option>
+            {opts?.schools?.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Course
+          <select
+            value={filters.courseId}
+            onChange={(event) => setFilter("courseId", event.target.value)}
+          >
+            <option value="">All courses</option>
+            {opts?.courses?.map((value) => (
+              <option key={value.id} value={value.id}>
+                {value.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Company
+          <select
+            value={filters.companyId}
+            onChange={(event) => setFilter("companyId", event.target.value)}
+          >
+            <option value="">All companies</option>
+            {opts?.companies?.map((value) => (
+              <option key={value.id} value={value.id}>
+                {value.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Has offer
+          <select
+            value={filters.hasOffer}
+            onChange={(event) => setFilter("hasOffer", event.target.value)}
+          >
+            <option value="">Any</option>
+            <option value="yes">Has offer</option>
+            <option value="no">No offer</option>
+          </select>
+        </label>
+        <label>
+          Level
+          <select
+            value={filters.level}
+            onChange={(event) => setFilter("level", event.target.value)}
+          >
+            <option value="">UG + PG</option>
+            <option value="UG">UG</option>
+            <option value="PG">PG</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select
+            value={filters.status}
+            onChange={(event) => setFilter("status", event.target.value)}
+          >
+            <option value="">All statuses</option>
+            {d?.statusBreakdown?.map((value) => (
+              <option key={value.key} value={value.key}>
+                {value.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select
+            value={filters.direction}
+            onChange={(event) => setFilter("direction", event.target.value)}
+          >
+            <option value="asc">Scholar No. ascending</option>
+            <option value="desc">Scholar No. descending</option>
+          </select>
+        </label>
+        <button className="filter-reset" onClick={resetFilters}>
+          Reset filters
+        </button>
+      </section>
+      {isLoading ? (
+        <div className="loading-box">Loading dashboard data…</div>
+      ) : (
+        d && (
+          <>
+            <div className="matching-count">
+              {preview?.total ?? 0} matching students
+            </div>
+            <section
+              className="metric-grid dashboard-kpis"
+              aria-label="Placement key performance indicators"
+            >
+              {metricsCards.map(([label, value, icon]) => (
+                <Metric
+                  key={label}
+                  label={label}
+                  value={value ?? "—"}
+                  icon={icon}
+                />
+              ))}
+            </section>
+            <section className="insight-grid">
+              <article className="panel insight-panel">
+                <PanelTitle
+                  title="Package summary"
+                  subtitle="Each placed student contributes their highest CTC"
+                />
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Level</th>
+                        <th>Students placed</th>
+                        <th>Highest package</th>
+                        <th>Student / company</th>
+                        <th>Average package</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {["UG", "PG"].map((level) => {
+                        const item = d.packageSummary?.[level] || {};
+                        return (
+                          <tr key={level}>
+                            <td>
+                              <strong>{level}</strong>
+                            </td>
+                            <td>{item.studentsPlaced ?? 0}</td>
+                            <td>{formatLpa(item.highestPackage)}</td>
+                            <td>
+                              {item.highestStudent
+                                ? `${item.highestStudent} – ${item.highestOrganization}`
+                                : "—"}
+                            </td>
+                            <td>{formatLpa(item.averagePackage)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+              <article className="panel insight-panel">
+                <PanelTitle
+                  title="Highest packages offered by organizations"
+                  subtitle="Highest recorded package by organization"
+                />
+                <div className="package-rank-list">
+                  {d.organizationPackages?.length ? (
+                    d.organizationPackages.map((item, index) => (
+                      <div
+                        className="package-rank"
+                        key={`${item.organization}-${index}`}
+                      >
+                        <span className="rank-number">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <strong>{item.organization}</strong>
+                        <b>{formatLpa(item.package)}</b>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="empty-list">
+                      No organization package records.
+                    </div>
+                  )}
+                  {d.organizationPackageExtraCount > 0 && (
+                    <span className="more-packages">
+                      +{d.organizationPackageExtraCount} more
+                    </span>
+                  )}
+                </div>
+              </article>
+              <article className="panel insight-panel">
+                <PanelTitle
+                  title="Placement percentage by school"
+                  subtitle="Placed students / total students"
+                />
+                <div className="school-list">
+                  {d.schoolStats?.length ? (
+                    d.schoolStats.map((item) => (
+                      <div className="school-row" key={item.school}>
+                        <span>{item.school}</span>
+                        <div className="school-bar">
+                          <i style={{ width: `${item.placementRate}%` }} />
+                        </div>
+                        <strong>
+                          {item.placed} / {item.total}
+                        </strong>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="empty-list">
+                      Add school values to courses to see this summary.
+                    </div>
+                  )}
+                </div>
+              </article>
+              <article className="panel insight-panel">
+                <PanelTitle
+                  title="Status breakdown"
+                  subtitle="Unique students by placement status"
+                />
+                <div className="status-chart">
+                  {d.statusBreakdown?.map((item) => {
+                    const max = Math.max(
+                      1,
+                      ...d.statusBreakdown.map((x) => x.count),
+                    );
+                    return (
+                      <div className="status-chart-row" key={item.key}>
+                        <span>{item.label}</span>
+                        <div className="status-track">
+                          <i
+                            style={{ width: `${(item.count / max) * 100}%` }}
+                          />
+                        </div>
+                        <strong>{item.count}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              </article>
+              <article className="panel insight-panel">
+                <PanelTitle
+                  title="UG vs PG comparison"
+                  subtitle="Placed students / total students"
+                />
+                <div className="level-compare">
+                  {d.levelComparison?.map((item) => (
+                    <div className="level-compare-row" key={item.level}>
+                      <div>
+                        <strong>{item.level}</strong>
+                        <span>
+                          {item.placed} / {item.total}
+                        </span>
+                      </div>
+                      <div className="school-bar">
+                        <i
+                          style={{
+                            width: `${item.total ? (item.placed / item.total) * 100 : 0}%`,
+                          }}
+                        />
+                      </div>
+                      <b>
+                        {item.total
+                          ? Math.round((item.placed / item.total) * 100)
+                          : 0}
+                        %
+                      </b>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            </section>
+            <section className="panel student-preview">
+              <div className="panel-heading">
+                <div>
+                  <h2>Student list preview</h2>
+                  <p>
+                    {preview?.total ?? 0} matching students · highest offer per
+                    student
+                  </p>
+                </div>
+                <span className="page-count">
+                  Page {preview?.page || 1} of {preview?.pages || 1}
+                </span>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>
+                        <input
+                          type="checkbox"
+                          aria-label="Select students on page"
+                          checked={allPageSelected}
+                          onChange={(event) =>
+                            setSelected(
+                              event.target.checked
+                                ? preview.items.map((x) => x.id)
+                                : [],
+                            )
+                          }
+                        />
+                      </th>
+                      <th>S.No.</th>
+                      <th>Scholar No.</th>
+                      <th>Student</th>
+                      <th>Course / Specialization</th>
+                      <th>Status</th>
+                      <th>Offers (highest / joined)</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview?.items?.length ? (
+                      preview.items.map((row) => (
+                        <tr key={row.id}>
+                          <td>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${row.name}`}
+                              checked={selected.includes(row.id)}
+                              onChange={(event) =>
+                                setSelected((current) =>
+                                  event.target.checked
+                                    ? [...new Set([...current, row.id])]
+                                    : current.filter((id) => id !== row.id),
+                                )
+                              }
+                            />
+                          </td>
+                          <td>{row.serial}</td>
+                          <td>{row.scholarNumber}</td>
+                          <td>
+                            <div className="student-summary">
+                              <strong>{row.name}</strong>
+                              <span>
+                                {row.phone || "—"} · {row.email || "—"}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            {row.course}
+                            {row.specialization !== "—"
+                              ? ` / ${row.specialization}`
+                              : ""}
+                          </td>
+                          <td>
+                            <span className={`status-pill ${row.statusKey}`}>
+                              {row.status}
+                            </span>
+                          </td>
+                          <td>
+                            {row.offerCount} · {formatLpa(row.highestOffer)}{" "}
+                            {row.joined ? "· Joined" : ""}
+                          </td>
+                          <td>
+                            <button
+                              className="row-action"
+                              onClick={() => setEditing(row)}
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="8" className="table-empty">
+                          No students match these filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="table-pagination">
+                <span>{preview?.total ?? 0} matching students</span>
+                <div>
+                  <button
+                    onClick={() => {
+                      setFilters((current) => ({
+                        ...current,
+                        page: Math.max(1, (preview?.page || 1) - 1),
+                      }));
+                      setSelected([]);
+                    }}
+                    disabled={(preview?.page || 1) <= 1}
+                  >
+                    Previous
+                  </button>
+                  <span>Page {preview?.page || 1}</span>
+                  <button
+                    onClick={() => {
+                      setFilters((current) => ({
+                        ...current,
+                        page: Math.min(
+                          preview?.pages || 1,
+                          (preview?.page || 1) + 1,
+                        ),
+                      }));
+                      setSelected([]);
+                    }}
+                    disabled={(preview?.page || 1) >= (preview?.pages || 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </section>
+            <section className="dashboard-grid lower-grid">
+              <article className="panel table-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Recent offers</h2>
+                    <p>Latest offers for matching students</p>
+                  </div>
+                  <NavLink to="/offers" className="text-link">
+                    View all <ArrowUpRight size={14} />
+                  </NavLink>
+                </div>
+                <OffersPreview offers={d.recentOffers || []} />
+              </article>
+              <article className="panel drives-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Upcoming drives</h2>
+                    <p>Recruitment on your calendar</p>
+                  </div>
+                  <NavLink to="/drives" className="text-link">
+                    View all <ArrowUpRight size={14} />
+                  </NavLink>
+                </div>
+                <DrivePreview drives={d.upcomingDrives || []} />
+              </article>
+            </section>
+          </>
+        )
+      )}
+      <footer className="page-footer">
+        <span>Placement Cell · PIMR Gwalior</span>
+        <span>
+          Dashboard values are calculated from active student and offer records.
+        </span>
+      </footer>
+      {(addOpen || editing) && (
+        <StudentModal
+          key={editing?.id || "new-student"}
+          student={editing}
+          onClose={() => {
+            setAddOpen(false);
+            setEditing(null);
+          }}
+        />
+      )}
+      {importRows && (
+        <ImportPreview
+          rows={importRows}
+          busy={importing}
+          error={importMessage}
+          onCancel={() => setImportRows(null)}
+          onImport={doImport}
+        />
+      )}
+    </>
+  );
+}
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function formatLpa(value) {
+  return value == null
+    ? "—"
+    : `${Number(value).toFixed(2).replace(/\.00$/, "")} LPA`;
+}
+function PanelTitle({ title, subtitle }) {
+  return (
+    <div className="panel-heading insight-title">
+      <div>
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+function ImportPreview({ rows, busy, error, onCancel, onImport }) {
+  return (
+    <div className="modal-backdrop">
+      <section className="modal import-modal" role="dialog" aria-modal="true">
+        <div className="modal-heading">
+          <div>
+            <span className="eyebrow">EXCEL IMPORT PREVIEW</span>
+            <h2>Review student rows</h2>
+          </div>
+          <button
+            className="icon-btn"
+            onClick={onCancel}
+            aria-label="Close import preview"
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <p className="import-count">
+          {rows.length} student rows found. Existing scholar numbers and emails
+          are checked by the server.
+        </p>
+        <div className="table-wrap import-preview-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Scholar no.</th>
+                <th>Email</th>
+                <th>Batch</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 6).map((row, index) => (
+                <tr key={`${row.scholar_number}-${index}`}>
+                  <td>{row.full_name || "—"}</td>
+                  <td>{row.scholar_number || "—"}</td>
+                  <td>{row.email || "—"}</td>
+                  <td>{row.batch || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {rows.length > 6 && (
+          <small className="import-remaining">
+            Showing first 6 rows; all {rows.length} rows will be submitted.
+          </small>
+        )}
+        {error && (
+          <div className="form-error" role="alert">
+            {error}
+          </div>
+        )}
+        <div className="modal-actions">
+          <button className="button secondary-button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            className="button primary-button"
+            disabled={busy}
+            onClick={onImport}
+          >
+            {busy ? "Importing…" : `Import ${rows.length} students`}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+function EmptyChart() {
+  return (
+    <div className="empty-chart">
+      <span>No placement trend data yet</span>
+      <small>
+        Import student records and accepted offers to see progress here.
+      </small>
+    </div>
+  );
+}
+function OffersPreview({ offers }) {
+  return offers.length ? (
+    <div className="offer-list">
+      {offers.slice(0, 4).map((o) => (
+        <div className="offer-row" key={o.id}>
+          <div className="company-symbol">
+            {(o.organizationName || "?").slice(0, 1)}
+          </div>
+          <div className="offer-detail">
+            <strong>{o.organizationName}</strong>
+            <span>
+              {o.studentName} · {o.offerType}
+            </span>
+          </div>
+          <strong className="offer-package">
+            {o.ctcLpa != null ? `₹${o.ctcLpa} LPA` : "—"}
+          </strong>
+          <span className={`status-pill ${o.status}`}>{o.status}</span>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="empty-list">No offer records to show.</div>
+  );
+}
+function DrivePreview({ drives }) {
+  return drives.length ? (
+    <div className="drive-list">
+      {drives.slice(0, 4).map((d) => (
+        <div className="drive-row" key={d.id}>
+          <div className="date-chip">
+            <strong>
+              {new Date(d.date).toLocaleDateString("en-IN", { day: "2-digit" })}
+            </strong>
+            <span>
+              {new Date(d.date).toLocaleDateString("en-IN", { month: "short" })}
+            </span>
+          </div>
+          <div className="drive-detail">
+            <strong>{d.organizationName}</strong>
+            <span>
+              {d.role} · {d.registeredCount ?? 0} registered
+            </span>
+          </div>
+          <span className={`drive-status ${d.status}`}>{d.status}</span>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="empty-list">No upcoming drives scheduled.</div>
+  );
+}
+
+const pageConfig = {
+  students: {
+    title: "Students",
+    desc: "Manage student records, eligibility, and placement status.",
+    icon: GraduationCap,
+    endpoint: useStudentsQuery,
+    action: "Add student",
+    columns: ["Student", "Scholar no.", "Course", "Batch", "Placement status"],
+  },
+  offers: {
+    title: "Placements & offers",
+    desc: "Track offers, compensation, and student outcomes.",
+    icon: BriefcaseBusiness,
+    endpoint: useOffersQuery,
+    action: "Add offer",
+    columns: ["Student", "Organization", "Offer type", "CTC", "Status"],
+  },
+  organizations: {
+    title: "Organizations",
+    desc: "Manage hiring organizations and their campus activity.",
+    icon: Building2,
+    endpoint: useOrganizationsQuery,
+    action: "Add organization",
+    columns: ["Organization", "Industry", "Website", "Active drives", "Status"],
+  },
+  drives: {
+    title: "Campus drives",
+    desc: "Plan recruitment events and track participation.",
+    icon: CalendarDays,
+    endpoint: useDrivesQuery,
+    action: "Create drive",
+    columns: ["Drive", "Organization", "Date", "Registered", "Status"],
+  },
+};
+function DataPage({ type }) {
+  const cfg = pageConfig[type];
+  const [term, setTerm] = useState("");
+  const [page, setPage] = useState(1);
+  const [modal, setModal] = useState(false);
+  const [courseManager, setCourseManager] = useState(false);
+  const [studentTab, setStudentTab] = useState("records");
+  const studentsQuery = useStudentsQuery(
+    { search: term, page, limit: 25 },
+    { skip: type !== "students" },
+  );
+  const organizationsQuery = useOrganizationsQuery(undefined, {
+    skip: type !== "organizations",
+  });
+  const offersQuery = useOffersQuery(undefined, { skip: type !== "offers" });
+  const drivesQuery = useDrivesQuery(undefined, { skip: type !== "drives" });
+  const query = {
+    students: studentsQuery,
+    organizations: organizationsQuery,
+    offers: offersQuery,
+    drives: drivesQuery,
+  }[type];
+  const payload = query.data?.data;
+  const rows = Array.isArray(payload) ? payload : payload?.items || [];
+  const filtered = rows.filter((row) =>
+    JSON.stringify(row).toLowerCase().includes(term.toLowerCase()),
+  );
+  const display =
+    type === "students"
+      ? filtered.map((r) => [
+          <span className="person-cell">
+            <span className="person-avatar">
+              {(r.full_name || r.fullName || r.name || "?")
+                .split(" ")
+                .map((x) => x[0])
+                .slice(0, 2)
+                .join("")}
+            </span>
+            <strong>{r.full_name || r.fullName || r.name}</strong>
+          </span>,
+          r.scholar_number || r.scholarNumber,
+          r.courses?.name || r.courseName || r.course || "—",
+          r.batch || r.graduationYear,
+          <span
+            className={`status-pill ${r.placement_status || r.placementStatus}`}
+          >
+            {r.placement_status || r.placementStatus || "Unplaced"}
+          </span>,
+        ])
+      : type === "organizations"
+        ? filtered.map((r) => [
+            <strong>{r.name}</strong>,
+            r.industry,
+            r.website || "—",
+            r.activeDrives ?? 0,
+            <span className="status-pill accepted">Active</span>,
+          ])
+        : type === "offers"
+          ? filtered.map((r) => [
+              r.students?.full_name || r.studentName || r.student_name,
+              r.organizations?.name ||
+                r.organizationName ||
+                r.organization_name,
+              r.offerType || r.offer_type,
+              (r.ctcLpa ?? r.ctc_lpa) != null
+                ? `₹${r.ctcLpa ?? r.ctc_lpa} LPA`
+                : "—",
+              <span className={`status-pill ${r.status}`}>{r.status}</span>,
+            ])
+          : filtered.map((r) => [
+              r.title || r.role,
+              r.organizations?.name ||
+                r.organizationName ||
+                r.organization_name,
+              r.date || r.drive_date,
+              r.registeredCount ??
+                r.registered_count ??
+                r.drive_registrations?.length ??
+                0,
+              <span className={`status-pill ${r.status}`}>{r.status}</span>,
+            ]);
+  const exportCsv = () => {
+    const csv = [
+      cfg.columns.join(","),
+      ...display.map((row) =>
+        row
+          .map(
+            (cell) =>
+              `"${(typeof cell === "string" ? cell : cell?.props?.children || "").toString().replaceAll('"', '""')}"`,
+          )
+          .join(","),
+      ),
+    ].join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    link.download = `${type}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  return (
+    <>
+      <PageHeading
+        eyebrow="MANAGEMENT"
+        title={cfg.title}
+        description={cfg.desc}
+        action={
+          type === "students" ? (
+            <div className="student-page-actions">
+              {JSON.parse(localStorage.getItem("placement_user") || "{}")
+                .role === "admin" && (
+                <button
+                  className="button secondary-button"
+                  onClick={() => setCourseManager(true)}
+                >
+                  <BookOpen size={15} /> Manage courses
+                </button>
+              )}
+              <button
+                className="button primary-button"
+                onClick={() => setModal(true)}
+              >
+                <Plus size={16} /> {cfg.action}
+              </button>
+            </div>
+          ) : null
+        }
+      />
+      {type === "students" && (
+        <div
+          className="student-section-tabs"
+          role="tablist"
+          aria-label="Student views"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studentTab === "records"}
+            className={studentTab === "records" ? "active" : ""}
+            onClick={() => setStudentTab("records")}
+          >
+            Student records
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={studentTab === "summary"}
+            className={studentTab === "summary" ? "active" : ""}
+            onClick={() => setStudentTab("summary")}
+          >
+            Course-wise summary
+          </button>
+        </div>
+      )}
+      {type === "students" && studentTab === "summary" ? (
+        <CourseSummary />
+      ) : (
+        <section className="panel data-panel">
+          <div className="table-toolbar">
+            <div className="table-search">
+              <Search size={15} />
+              <input
+                value={term}
+                onChange={(e) => {
+                  setTerm(e.target.value);
+                  setPage(1);
+                }}
+                placeholder={`Search ${cfg.title.toLowerCase()}…`}
+                aria-label={`Search ${cfg.title}`}
+              />
+            </div>
+            <div className="toolbar-right">
+              {type === "students" && (
+                <button
+                  className="button secondary-button"
+                  onClick={exportCsv}
+                  disabled={!display.length}
+                >
+                  <Download size={15} /> Export CSV
+                </button>
+              )}
+            </div>
+          </div>
+          {query.isLoading ? (
+            <div className="loading-box">Loading records…</div>
+          ) : query.isError ? (
+            <div className="empty-state">
+              <cfg.icon size={22} />
+              <strong>Could not connect to the API</strong>
+              <span>Configure server credentials to load records.</span>
+            </div>
+          ) : display.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {cfg.columns.map((c) => (
+                      <th key={c}>{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {display.map((cells, i) => (
+                    <tr key={filtered[i]?.id || i}>
+                      {cells.map((cell, j) => (
+                        <td key={j}>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state">
+              <cfg.icon size={22} />
+              <strong>{term ? "No matching records" : "No records yet"}</strong>
+              <span>
+                {term
+                  ? "Try a different search term."
+                  : "Records will appear here when available from the API."}
+              </span>
+            </div>
+          )}
+          <div className="table-pagination">
+            <span>
+              {query.isSuccess
+                ? `${payload?.total ?? filtered.length} records`
+                : "— records"}
+            </span>
+            <div>
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1 || query.isLoading}
+              >
+                Previous
+              </button>
+              <span>
+                Page {page}
+                {payload?.pages ? ` of ${payload.pages}` : ""}
+              </span>
+              <button
+                onClick={() => setPage((p) => p + 1)}
+                disabled={query.isLoading || page >= (payload?.pages || 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+      {type === "students" && modal && (
+        <StudentModal onClose={() => setModal(false)} />
+      )}
+      {type === "students" && courseManager && (
+        <CourseCatalogModal onClose={() => setCourseManager(false)} />
+      )}
+    </>
+  );
+}
+function CourseCatalogModal({ onClose }) {
+  const [catalog, setCatalog] = useState([]);
+  const [schools, setSchools] = useState([
+    "Management",
+    "IT",
+    "Commerce",
+    "Law",
+  ]);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({
+    name: "",
+    code: "",
+    school: "",
+    level: "PG",
+    specializations: "",
+  });
+  const [loading, setLoading] = useState(true);
+  const [specializationsEnabled, setSpecializationsEnabled] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await api.get("/courses");
+      setCatalog(data.data.courses || []);
+      setSchools(data.data.schools || ["Management", "IT", "Commerce", "Law"]);
+      setSpecializationsEnabled(data.data.specializationsEnabled !== false);
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message ||
+          "Could not load courses. Apply migration 006_course_catalog_specializations.sql, then retry.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  const setValue = (key, value) =>
+    setForm((current) => ({ ...current, [key]: value }));
+  const startNew = () => {
+    setEditing(null);
+    setForm({
+      name: "",
+      code: "",
+      school: "",
+      level: "PG",
+      specializations: "",
+    });
+    setError("");
+    setNotice("");
+  };
+  const startEdit = (course) => {
+    setEditing(course);
+    setForm({
+      name: course.name || "",
+      code: course.code || "",
+      school: course.school || "",
+      level: course.level || "PG",
+      specializations: (course.specializations || []).join("\n"),
+    });
+    setError("");
+    setNotice("");
+  };
+  async function saveCourse(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const body = {
+      ...form,
+      school: form.school || null,
+      specializations: [
+        ...new Set(
+          form.specializations
+            .split(/[\n,]/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+        ),
+      ],
+    };
+    try {
+      if (editing) await api.patch(`/courses/${editing.id}`, body);
+      else await api.post("/courses", body);
+      setNotice(editing ? "Course updated." : "Course added.");
+      startNew();
+      await load();
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message || "Could not save this course.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function toggleCourse(course) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.patch(`/courses/${course.id}`, { active: !course.active });
+      setNotice(
+        course.active
+          ? "Course deactivated. Existing student records are preserved."
+          : "Course activated.",
+      );
+      await load();
+    } catch (err) {
+      setError(
+        err?.response?.data?.error?.message || "Could not update this course.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div
+      className="modal-backdrop student-modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !busy) onClose();
+      }}
+    >
+      <section
+        className="modal course-catalog-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="course-catalog-title"
+      >
+        <div className="modal-heading">
+          <div>
+            <span className="eyebrow">STUDENT SETUP</span>
+            <h2 id="course-catalog-title">Manage courses</h2>
+            <p>
+              Add course names, degree levels, and course-specific
+              specializations.
+            </p>
+          </div>
+          <button
+            className="icon-btn"
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            disabled={busy}
+          >
+            <X size={16} />
+          </button>
+        </div>
+        {notice && (
+          <div className="notice">
+            <span>{notice}</span>
+          </div>
+        )}
+        {error && (
+          <div className="form-error" role="alert">
+            {error}
+          </div>
+        )}
+        {!specializationsEnabled && (
+          <div className="form-error">
+            Course specialization storage needs a one-time database update. Run{" "}
+            <code>
+              server/migrations/006_course_catalog_specializations.sql
+            </code>{" "}
+            in the Supabase SQL editor to enable course changes.
+          </div>
+        )}
+        <form className="course-catalog-form" onSubmit={saveCourse}>
+          <div className="student-form-grid">
+            <label>
+              Course name *
+              <input
+                required
+                minLength="2"
+                maxLength="120"
+                value={form.name}
+                onChange={(event) => setValue("name", event.target.value)}
+                placeholder="e.g. MBA (FT)"
+              />
+            </label>
+            <label>
+              Education level *
+              <select
+                value={form.level}
+                onChange={(event) => setValue("level", event.target.value)}
+              >
+                <option value="UG">UG</option>
+                <option value="PG">PG</option>
+              </select>
+            </label>
+            <label>
+              School
+              <select
+                value={form.school}
+                onChange={(event) => setValue("school", event.target.value)}
+              >
+                <option value="">Choose school (optional)</option>
+                {schools.map((school) => (
+                  <option value={school} key={school}>
+                    {school}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Course code
+              <input
+                maxLength="40"
+                value={form.code}
+                onChange={(event) => setValue("code", event.target.value)}
+                placeholder="Optional"
+              />
+            </label>
+            <label className="student-wide">
+              Specializations
+              <textarea
+                rows="3"
+                value={form.specializations}
+                onChange={(event) =>
+                  setValue("specializations", event.target.value)
+                }
+                placeholder="One specialization per line, or separate with commas"
+              />
+              <small>
+                Leave blank if this course does not use specializations.
+              </small>
+            </label>
+          </div>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="button secondary-button"
+              onClick={startNew}
+              disabled={busy}
+            >
+              {editing ? "Cancel edit" : "Clear"}
+            </button>
+            <button
+              className="button primary-button"
+              disabled={busy || !specializationsEnabled}
+            >
+              {busy ? "Saving…" : editing ? "Save course" : "Add course"}
+            </button>
+          </div>
+        </form>
+        <section className="course-catalog-list">
+          <div className="course-catalog-list-heading">
+            <strong>Course catalog</strong>
+            <button
+              type="button"
+              className="row-action"
+              onClick={load}
+              disabled={loading || busy}
+            >
+              {loading ? "Loading…" : "Refresh"}
+            </button>
+          </div>
+          {loading ? (
+            <div className="loading-box">Loading courses…</div>
+          ) : catalog.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Course</th>
+                    <th>Level</th>
+                    <th>School</th>
+                    <th>Specializations</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {catalog.map((course) => (
+                    <tr key={course.id}>
+                      <td>
+                        <strong>{course.name}</strong>
+                        {course.code && (
+                          <small className="course-code">{course.code}</small>
+                        )}
+                      </td>
+                      <td>{course.level || "—"}</td>
+                      <td>{course.school || "—"}</td>
+                      <td>
+                        {(course.specializations || []).join(", ") || "—"}
+                      </td>
+                      <td>
+                        <span
+                          className={`status-pill ${course.active ? "active" : "inactive"}`}
+                        >
+                          {course.active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="course-row-actions">
+                          <button
+                            type="button"
+                            className="row-action"
+                            onClick={() => startEdit(course)}
+                            disabled={busy || !specializationsEnabled}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="row-action"
+                            onClick={() => toggleCourse(course)}
+                            disabled={busy || !specializationsEnabled}
+                          >
+                            {course.active ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state">
+              <BookOpen size={20} />
+              <strong>No courses yet</strong>
+              <span>Add the first course using the form above.</span>
+            </div>
+          )}
+        </section>
+      </section>
+    </div>
+  );
+}
+
+function StudentModal({ student, onClose }) {
+  const [createStudent, { isLoading, error }] = useCreateStudentMutation();
+  const [updateStudent, { isLoading: isUpdating }] = useUpdateStudentMutation();
+  const [fields, setFields] = useState({
+    full_name: student?.name || "",
+    scholar_number: student?.scholarNumber || "",
+    email: student?.email || "",
+    phone: student?.phone || "",
+    batch: student?.batch || "",
+    course_id: student?.courseId || "",
+    section: "",
+    specialization: "",
+    alternate_mobile: "",
+    special_status: "",
+    barred_from_drives: false,
+    debarment_reason: "",
+    gender: "",
+    date_of_birth: "",
+    father_name: "",
+    father_contact: "",
+    permanent_address: "",
+    class_10_yop: "",
+    class_10_percentage: "",
+    class_12_yop: "",
+    class_12_percentage: "",
+    graduation_course: "",
+    graduation_percentage: "",
+    home_town: "",
+    internship_organization: "",
+    resume_url: "",
+    cgpa: "",
+  });
+  const [offers, setOffers] = useState([]),
+    [options, setOptions] = useState({ courses: [], organizations: [] }),
+    [serialNo, setSerialNo] = useState(student?.serialNo || ""),
+    [loadingRecord, setLoadingRecord] = useState(Boolean(student?.id));
+  const [recordReady, setRecordReady] = useState(!student?.id);
+  const [message, setMessage] = useState(error?.data?.error?.message || "");
+  const update = (key, value) =>
+    setFields((current) => ({ ...current, [key]: value }));
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/students/options")
+      .then(({ data }) => {
+        if (alive) setOptions(data.data);
+      })
+      .catch(() => {});
+    if (student?.id)
+      api
+        .get(`/students/${student.id}`)
+        .then(({ data }) => {
+          if (!alive) return;
+          const record = data.data;
+          setSerialNo(record.serial_no);
+          setFields((current) => ({
+            ...current,
+            ...Object.fromEntries(
+              Object.keys(current).map((key) => [
+                key,
+                record[key] ?? (key === "barred_from_drives" ? false : ""),
+              ]),
+            ),
+            batch: record.batch ?? "",
+            course_id: record.course_id ?? "",
+          }));
+          setOffers(
+            (record.offers || []).map((offer) => ({
+              id: offer.id,
+              organization_id: offer.organization_id,
+              role: offer.role || "",
+              ctc_lpa: offer.ctc_lpa ?? "",
+              offered_on: offer.offered_on || "",
+              status: offer.status || "pending",
+            })),
+          );
+          setRecordReady(true);
+        })
+        .catch((err) => {
+          if (alive)
+            setMessage(
+              err?.response?.data?.error?.message ||
+                "Could not load this student record.",
+            );
+        })
+        .finally(() => {
+          if (alive) setLoadingRecord(false);
+        });
+    return () => {
+      alive = false;
+    };
+  }, [student?.id]);
+  const setOffer = (index, key, value) =>
+    setOffers((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
+    );
+  async function submit(event) {
+    event.preventDefault();
+    setMessage("");
+    const numeric = [
+      "batch",
+      "cgpa",
+      "class_10_yop",
+      "class_10_percentage",
+      "class_12_yop",
+      "class_12_percentage",
+      "graduation_percentage",
+    ];
+    const body = { ...fields };
+    for (const key of numeric)
+      body[key] = fields[key] === "" ? null : Number(fields[key]);
+    body.course_id = fields.course_id || null;
+    body.date_of_birth = fields.date_of_birth || null;
+    body.email = fields.email || null;
+    body.offers = offers
+      .filter(
+        (row) =>
+          row.organization_id ||
+          row.role ||
+          row.ctc_lpa !== "" ||
+          row.offered_on,
+      )
+      .map((row) => ({
+        ...row,
+        ctc_lpa: row.ctc_lpa === "" ? null : Number(row.ctc_lpa),
+        offered_on: row.offered_on || null,
+      }));
+    try {
+      if (student?.id)
+        await updateStudent({ ...body, id: student.id }).unwrap();
+      else await createStudent(body).unwrap();
+      onClose();
+    } catch (err) {
+      setMessage(
+        err?.data?.error?.details?.map((x) => x.message).join(" · ") ||
+          err?.data?.error?.message ||
+          "Could not save this student. Check your connection and try again.",
+      );
+    }
+  }
+  const selectedCourse = options.courses.find(
+    (item) => item.id === fields.course_id,
+  );
+  const courseSpecializations = selectedCourse?.specializations || [];
+  const studentSectionOptions = ["A", "B", "C", "D"];
+  const graduationCourseOptions = [
+    "B.Com",
+    "BBA",
+    "BCA",
+    "B.A.",
+    "B.Sc.",
+    "B.Tech.",
+    "BA LLB",
+    "BBA LLB",
+    "B.Com LLB",
+    "Other",
+  ];
+  const isSaving = isLoading || isUpdating || loadingRecord || !recordReady;
+  return (
+    <div
+      className="modal-backdrop student-modal-backdrop"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="modal student-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="student-modal-title"
+      >
+        <div className="modal-heading">
+          <div>
+            <span className="eyebrow">STUDENT RECORD</span>
+            <h2 id="student-modal-title">
+              {student ? "Edit student" : "Add student"}
+            </h2>
+          </div>
+          <button
+            className="icon-btn"
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X size={17} />
+          </button>
+        </div>
+        <form onSubmit={submit}>
+          <FormSection title="Student details">
+            <div className="student-form-grid">
+              <label>
+                S.No.
+                <input
+                  readOnly
+                  value={serialNo || "Assigned automatically on save"}
+                />
+              </label>
+              <label>
+                Scholar No. *
+                <input
+                  required
+                  maxLength="50"
+                  value={fields.scholar_number}
+                  onChange={(e) => update("scholar_number", e.target.value)}
+                  placeholder="Institutional identifier"
+                />
+              </label>
+              <label>
+                Name of Student *
+                <input
+                  required
+                  minLength="2"
+                  maxLength="160"
+                  value={fields.full_name}
+                  onChange={(e) => update("full_name", e.target.value)}
+                  placeholder="Student name"
+                />
+              </label>
+              <label>
+                Course
+                <select
+                  value={fields.course_id}
+                  onChange={(e) => {
+                    const courseId = e.target.value;
+                    const course = options.courses.find(
+                      (item) => item.id === courseId,
+                    );
+                    update("course_id", courseId);
+                    if (
+                      !(course?.specializations || []).includes(
+                        fields.specialization,
+                      )
+                    )
+                      update("specialization", "");
+                  }}
+                >
+                  <option value="">Select course</option>
+                  {["UG", "PG"].map((level) => (
+                    <optgroup key={level} label={level}>
+                      {options.courses
+                        .filter((item) => item.level === level)
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                            {item.code ? ` (${item.code})` : ""}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                  {options.courses.filter(
+                    (item) => !["UG", "PG"].includes(item.level),
+                  ).length > 0 && (
+                    <optgroup label="Other / level not set">
+                      {options.courses
+                        .filter((item) => !["UG", "PG"].includes(item.level))
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                  {fields.course_id &&
+                    !options.courses.some(
+                      (item) => item.id === fields.course_id,
+                    ) && (
+                      <option value={fields.course_id}>
+                        Previously assigned course
+                      </option>
+                    )}
+                </select>
+              </label>
+              <label>
+                Section
+                <select
+                  value={fields.section}
+                  onChange={(e) => update("section", e.target.value)}
+                >
+                  <option value="">Select section</option>
+                  {studentSectionOptions.map((section) => (
+                    <option key={section} value={section}>
+                      {section}
+                    </option>
+                  ))}
+                  {fields.section &&
+                    !studentSectionOptions.includes(fields.section) && (
+                      <option value={fields.section}>{fields.section}</option>
+                    )}
+                </select>
+              </label>
+              <label>
+                Specialization
+                <select
+                  value={fields.specialization}
+                  onChange={(e) => update("specialization", e.target.value)}
+                  disabled={!fields.course_id || !courseSpecializations.length}
+                >
+                  <option value="">
+                    {!fields.course_id
+                      ? "Select a course first"
+                      : courseSpecializations.length
+                        ? "Select specialization"
+                        : "No options configured"}
+                  </option>
+                  {courseSpecializations.map((specialization) => (
+                    <option key={specialization} value={specialization}>
+                      {specialization}
+                    </option>
+                  ))}
+                  {fields.specialization &&
+                    !courseSpecializations.includes(fields.specialization) && (
+                      <option value={fields.specialization}>
+                        {fields.specialization} (existing)
+                      </option>
+                    )}
+                </select>
+                {!courseSpecializations.length && (
+                  <small>Add specialization options in Manage courses.</small>
+                )}
+              </label>
+              <label>
+                Contact No.
+                <input
+                  type="tel"
+                  maxLength="30"
+                  value={fields.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                />
+              </label>
+              <label>
+                Email ID
+                <input
+                  type="email"
+                  value={fields.email}
+                  onChange={(e) => update("email", e.target.value)}
+                />
+              </label>
+              <label>
+                Alternate Mobile No.
+                <input
+                  type="tel"
+                  maxLength="30"
+                  value={fields.alternate_mobile}
+                  onChange={(e) => update("alternate_mobile", e.target.value)}
+                />
+              </label>
+              <label>
+                Special Status
+                <input
+                  maxLength="120"
+                  value={fields.special_status}
+                  onChange={(e) => update("special_status", e.target.value)}
+                  placeholder="Optional"
+                />
+              </label>
+              <label className="student-checkbox">
+                <input
+                  type="checkbox"
+                  checked={fields.barred_from_drives}
+                  onChange={(e) =>
+                    update("barred_from_drives", e.target.checked)
+                  }
+                />{" "}
+                Debarred from Upcoming Campus Drives
+              </label>
+              <label className="student-wide">
+                Debarment Reason / Remarks
+                <textarea
+                  rows="2"
+                  value={fields.debarment_reason}
+                  onChange={(e) => update("debarment_reason", e.target.value)}
+                />
+              </label>
+            </div>
+          </FormSection>
+          <FormSection title="Personal & academic details">
+            <div className="student-form-grid">
+              <label>
+                Gender
+                <select
+                  value={fields.gender}
+                  onChange={(e) => update("gender", e.target.value)}
+                >
+                  <option value="">Select gender</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+              </label>
+              <label>
+                Date of Birth
+                <input
+                  type="date"
+                  value={fields.date_of_birth}
+                  onChange={(e) => update("date_of_birth", e.target.value)}
+                />
+              </label>
+              <label>
+                Father's Name
+                <input
+                  maxLength="160"
+                  value={fields.father_name}
+                  onChange={(e) => update("father_name", e.target.value)}
+                />
+              </label>
+              <label>
+                Father Contact No.
+                <input
+                  type="tel"
+                  maxLength="30"
+                  value={fields.father_contact}
+                  onChange={(e) => update("father_contact", e.target.value)}
+                />
+              </label>
+              <label className="student-wide">
+                Permanent Address
+                <textarea
+                  rows="2"
+                  value={fields.permanent_address}
+                  onChange={(e) => update("permanent_address", e.target.value)}
+                />
+              </label>
+            </div>
+          </FormSection>
+          <FormSection title="Academic records">
+            <div className="student-form-grid">
+              <label>
+                10th Year of Passing
+                <input
+                  type="number"
+                  min="1950"
+                  max="2100"
+                  value={fields.class_10_yop}
+                  onChange={(e) => update("class_10_yop", e.target.value)}
+                />
+              </label>
+              <label>
+                10th %
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={fields.class_10_percentage}
+                  onChange={(e) =>
+                    update("class_10_percentage", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                12th Year of Passing
+                <input
+                  type="number"
+                  min="1950"
+                  max="2100"
+                  value={fields.class_12_yop}
+                  onChange={(e) => update("class_12_yop", e.target.value)}
+                />
+              </label>
+              <label>
+                12th %
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={fields.class_12_percentage}
+                  onChange={(e) =>
+                    update("class_12_percentage", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Graduation Year of Passing
+                <input
+                  type="number"
+                  min="1950"
+                  max="2100"
+                  value={fields.batch}
+                  onChange={(e) => update("batch", e.target.value)}
+                />
+              </label>
+              <label>
+                Graduation Course
+                <select
+                  value={fields.graduation_course}
+                  onChange={(e) => update("graduation_course", e.target.value)}
+                >
+                  <option value="">Select graduation course</option>
+                  {graduationCourseOptions.map((course) => (
+                    <option key={course} value={course}>
+                      {course}
+                    </option>
+                  ))}
+                  {fields.graduation_course &&
+                    !graduationCourseOptions.includes(
+                      fields.graduation_course,
+                    ) && (
+                      <option value={fields.graduation_course}>
+                        {fields.graduation_course}
+                      </option>
+                    )}
+                </select>
+              </label>
+              <label>
+                Graduation Percentage
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={fields.graduation_percentage}
+                  onChange={(e) =>
+                    update("graduation_percentage", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Home Town
+                <input
+                  maxLength="160"
+                  value={fields.home_town}
+                  onChange={(e) => update("home_town", e.target.value)}
+                />
+              </label>
+            </div>
+          </FormSection>
+          <FormSection title="Internship & resume details">
+            <div className="student-form-grid">
+              <label>
+                Internship Organization Name
+                <input
+                  maxLength="200"
+                  value={fields.internship_organization}
+                  onChange={(e) =>
+                    update("internship_organization", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Resume Link
+                <input
+                  type="url"
+                  value={fields.resume_url}
+                  onChange={(e) => update("resume_url", e.target.value)}
+                  placeholder="https://…"
+                />
+              </label>
+            </div>
+          </FormSection>
+          <FormSection title="Offers">
+            <div className="offers-form-list">
+              {offers.map((offer, index) => (
+                <div className="offer-form-row" key={offer.id || index}>
+                  <label>
+                    Company
+                    <select
+                      value={offer.organization_id}
+                      onChange={(e) =>
+                        setOffer(index, "organization_id", e.target.value)
+                      }
+                    >
+                      <option value="">Select company</option>
+                      {options.organizations.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Role
+                    <input
+                      maxLength="200"
+                      value={offer.role}
+                      onChange={(e) => setOffer(index, "role", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    CTC (LPA)
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={offer.ctc_lpa}
+                      onChange={(e) =>
+                        setOffer(index, "ctc_lpa", e.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Offer Date
+                    <input
+                      type="date"
+                      value={offer.offered_on}
+                      onChange={(e) =>
+                        setOffer(index, "offered_on", e.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Offer Status
+                    <select
+                      value={offer.status}
+                      onChange={(e) =>
+                        setOffer(index, "status", e.target.value)
+                      }
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="accepted">Accepted</option>
+                      <option value="rejected">Rejected</option>
+                      <option value="withdrawn">Withdrawn</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="button danger-button remove-offer"
+                    onClick={() =>
+                      setOffers((rows) => rows.filter((_, i) => i !== index))
+                    }
+                  >
+                    <X size={14} /> Remove
+                  </button>
+                </div>
+              ))}
+              {!offers.length && (
+                <p className="empty-list">No offers added yet.</p>
+              )}
+              <button
+                type="button"
+                className="button secondary-button"
+                onClick={() =>
+                  setOffers((rows) => [
+                    ...rows,
+                    {
+                      organization_id: "",
+                      role: "",
+                      ctc_lpa: "",
+                      offered_on: "",
+                      status: "pending",
+                    },
+                  ])
+                }
+              >
+                <Plus size={14} /> Add Offer
+              </button>
+            </div>
+          </FormSection>
+          {message && (
+            <div className="form-error" role="alert">
+              {message}
+            </div>
+          )}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="button secondary-button"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button className="button primary-button" disabled={isSaving}>
+              {isSaving ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+function FormSection({ title, children }) {
+  return (
+    <section className="student-form-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+function ComingSoon({ title }) {
+  return (
+    <>
+      <PageHeading
+        eyebrow="WORKSPACE"
+        title={title}
+        description="This area is part of the placement workspace."
+      />
+      <section className="panel empty-state large-empty">
+        <CircleHelp size={22} />
+        <strong>{title} setup</strong>
+        <span>
+          Connect the Supabase project and configure team access to enable this
+          section.
+        </span>
+      </section>
+    </>
+  );
+}
+
+export default App;
