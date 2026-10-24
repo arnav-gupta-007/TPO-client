@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Navigate,
+  Link,
   NavLink,
   Route,
   Routes,
@@ -27,6 +28,8 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sun,
+  Moon,
   Upload,
   Users,
   X,
@@ -56,7 +59,6 @@ const nav = [
   { label: "Students", to: "/students", icon: GraduationCap },
   { label: "Placements & offers", to: "/offers", icon: BriefcaseBusiness },
   { label: "Organizations", to: "/organizations", icon: Building2 },
-  { label: "Campus drives", to: "/drives", icon: CalendarDays },
   { label: "Recruitment", to: "/recruitment", icon: Activity },
   { label: "Analytics", to: "/analytics", icon: FileSpreadsheet },
   { label: "Bulk uploads", to: "/bulk-uploads", icon: Upload },
@@ -65,6 +67,10 @@ const nav = [
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("placement_theme") === "light" ? "light" : "dark",
+  );
   const [signedIn, setSignedIn] = useState(
     Boolean(localStorage.getItem("placement_access_token")),
   );
@@ -72,8 +78,15 @@ function App() {
     JSON.parse(localStorage.getItem("placement_user") || "{}"),
   );
   const location = useLocation();
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("placement_theme", theme);
+  }, [theme]);
   const current =
-    nav.find((item) => item.to === location.pathname)?.label || "Settings";
+    nav.find((item) => item.to === location.pathname)?.label ||
+    (location.pathname.startsWith("/recruitment/drives/")
+      ? "Recruitment"
+      : "Settings");
   if (!signedIn)
     return (
       <Login
@@ -95,6 +108,8 @@ function App() {
   );
   const authorizedPath =
     allowedNav.some((item) => item.to === location.pathname) ||
+    (location.pathname.startsWith("/recruitment/drives/") &&
+      allowedNav.some((item) => item.to === "/recruitment")) ||
     location.pathname === "/settings";
   const signOut = async () => {
     try {
@@ -113,7 +128,7 @@ function App() {
           <div className="brand-mark">
             <img src="/pimr-logo.jpg" alt="PIMR Logo" />
           </div>
-          <div>
+          <div className="brand-copy">
             <strong>PIMR Placement</strong>
             <small>PLACEMENT CELL</small>
           </div>
@@ -128,54 +143,28 @@ function App() {
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
           {allowedNav.map(({ label, to, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                `nav-link ${isActive ? "active" : ""}`
-              }
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-              {label === "Team & permissions" && (
-                <span className="nav-lock">
-                  <ShieldCheck size={13} />
-                </span>
-              )}
-            </NavLink>
+            <div className="side-nav-entry" key={to}>
+              <NavLink
+                to={to}
+                end={to === "/"}
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                <Icon size={17} />
+                <span>{label}</span>
+                {label === "Team & permissions" && (
+                  <span className="nav-lock">
+                    <ShieldCheck size={13} />
+                  </span>
+                )}
+              </NavLink>
+            </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <NavLink
-            to="/settings"
-            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-          >
-            <Settings size={17} />
-            <span>Settings</span>
-          </NavLink>
-          <div className="profile-card">
-            <div className="avatar">
-              {(user.name || "PT")
-                .split(" ")
-                .map((x) => x[0])
-                .slice(0, 2)
-                .join("")}
-            </div>
-            <div className="profile-copy">
-              <strong>{user.name || "Placement Team"}</strong>
-              <span>{user.role || "Staff"}</span>
-            </div>
-            <button
-              className="icon-btn"
-              onClick={signOut}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
+          <div className="sidebar-image-slot"><img src="/Black%20logo.png" alt="Kommon School" /></div>
         </div>
       </aside>
       {sidebarOpen && (
@@ -200,15 +189,21 @@ function App() {
             <span>{current}</span>
           </div>
           <div className="topbar-actions">
-            <div className="top-avatar" title="Placement staff">
-              {(
-                JSON.parse(localStorage.getItem("placement_user") || "{}")
-                  .name || "PT"
-              )
-                .split(" ")
-                .map((x) => x[0])
-                .slice(0, 2)
-                .join("")}
+            <button
+              className="theme-toggle"
+              type="button"
+              onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
+              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              
+            </button>
+            <div className="top-user-menu" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setUserMenuOpen(false);}}>
+              <button type="button" className="top-avatar" title="Account menu" aria-label="Open account menu" aria-haspopup="menu" aria-expanded={userMenuOpen} onClick={()=>setUserMenuOpen(open=>!open)}>
+                {(user.name||"PT").split(" ").map(x=>x[0]).slice(0,2).join("")}
+              </button>
+              {userMenuOpen&&<div className="user-menu" role="menu"><NavLink to="/settings" role="menuitem" onClick={()=>setUserMenuOpen(false)}><Settings size={15}/> Settings</NavLink><button type="button" role="menuitem" onClick={signOut}><LogOut size={15}/> Sign out</button></div>}
             </div>
           </div>
         </header>
@@ -227,6 +222,10 @@ function App() {
                 <Route path="/organizations" element={<OrganizationsPage />} />
                 <Route path="/drives" element={<DataPage type="drives" />} />
                 <Route path="/recruitment" element={<RecruitmentPage />} />
+                <Route
+                  path="/recruitment/drives/:driveId"
+                  element={<RecruitmentPage detailOnly />}
+                />
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/bulk-uploads" element={<BulkUploadsPage />} />
                 <Route path="/team" element={<TeamPage />} />
@@ -323,7 +322,7 @@ function Login({ onSignedIn }) {
     <div className="login-page">
       <section className="login-card">
         <div className="brand-mark login-mark">
-          <GraduationCap size={20} />
+          <img src="/color-logo.png" alt="Kommon School" />
         </div>
         <span className="eyebrow">PIMR GWALIOR</span>
         <h1>Placement Cell</h1>
@@ -509,7 +508,6 @@ function Dashboard() {
   const { data, isLoading, isError } = useDashboardQuery(filters);
   const d = data?.data;
   const m = d?.metrics;
-  const preview = d?.studentPreview;
   const opts = d?.filterOptions;
   const [archiveStudents, { isLoading: archiving }] =
     useArchiveStudentsMutation();
@@ -768,14 +766,11 @@ function Dashboard() {
       );
     }
   };
-  const allPageSelected =
-    Boolean(preview?.items?.length) &&
-    preview.items.every((row) => selected.includes(row.id));
   const metricsCards = [
     ["Total Students", m?.totalStudents, GraduationCap],
     ["Eligible Students", m?.eligibleStudents, ShieldCheck],
     ["Placed (any offer)", m?.placedStudents, BriefcaseBusiness],
-    ["Placement %", m ? `${m.placementRate}%` : null, ArrowUpRight],
+    ["Eligible placement %", m ? `${m.placementRate}%` : null, ArrowUpRight],
     ["Joined", m?.joined, ArrowUpRight],
     ["Not Joined", m?.notJoined, ArrowDownRight],
     ["Left", m?.left, ArrowDownRight],
@@ -836,167 +831,26 @@ function Dashboard() {
         </div>
       )}
       <div className="dashboard-toolbar">
-        <NavLink to="/drives" className="button secondary-button">
-          <CalendarDays size={14} /> Campus Drives
+        <NavLink to="/recruitment" className="button secondary-button">
+          <Activity size={14} /> Recruitment
         </NavLink>
-        <button className="button secondary-button" onClick={downloadTemplate}>
-          <FileSpreadsheet size={14} /> Template
-        </button>
-        <button
-          className="button secondary-button"
-          onClick={() => fileRef.current?.click()}
-        >
-          <Plus size={14} /> Import Excel
-        </button>
-        <input
-          ref={fileRef}
-          hidden
-          type="file"
-          accept=".xlsx"
-          onChange={readImport}
-        />
-        <button
-          className="button secondary-button"
-          disabled={Boolean(busyExport) || isLoading}
-          onClick={() => download("xlsx")}
-        >
-          <Download size={14} />
-          {busyExport === "xlsx" ? "Exporting…" : "Export Excel"}
-        </button>
-        <button
-          className="button secondary-button"
-          disabled={Boolean(busyExport) || isLoading}
-          onClick={() => download("csv")}
-        >
-          <Download size={14} />
-          {busyExport === "csv" ? "Exporting…" : "Export CSV"}
-        </button>
-        <button
-          className="button danger-button"
-          disabled={!selected.length || archiving}
-          onClick={archiveSelected}
-        >
-          <X size={14} />
-          {archiving
-            ? "Archiving…"
-            : `Delete data${selected.length ? ` (${selected.length})` : ""}`}
-        </button>
-        <details className="import-help">
-          <summary>Excel import instructions</summary>
-          <p>
-            Use the template headers. Required: full_name and scholar_number.
-            Graduation year, email, phone, course_id, specialization, and cgpa
-            are optional. Imports accept up to 500 rows per file. Existing
-            identifiers are reported as conflicts.
-          </p>
-        </details>
+        {JSON.parse(localStorage.getItem("placement_user") || "{}").role ===
+          "admin" && (
+          <>
+            <NavLink to="/bulk-uploads?type=students" className="button secondary-button">
+              <Upload size={14} /> Bulk students
+            </NavLink>
+            <NavLink to="/bulk-uploads?type=organizations" className="button secondary-button">
+              <Upload size={14} /> Bulk organizations
+            </NavLink>
+          </>
+        )}
       </div>
-      <input
-        className="dashboard-search"
-        value={filters.search}
-        onChange={(event) => setFilter("search", event.target.value)}
-        placeholder="Search by scholar number, student name, or company…"
-        aria-label="Search dashboard students"
-      />
-      <section className="filter-grid" aria-label="Dashboard filters">
-        <label>
-          School
-          <select
-            value={filters.school}
-            onChange={(event) => setFilter("school", event.target.value)}
-          >
-            <option value="">All schools</option>
-            {opts?.schools?.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Course
-          <select
-            value={filters.courseId}
-            onChange={(event) => setFilter("courseId", event.target.value)}
-          >
-            <option value="">All courses</option>
-            {opts?.courses?.map((value) => (
-              <option key={value.id} value={value.id}>
-                {value.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Company
-          <select
-            value={filters.companyId}
-            onChange={(event) => setFilter("companyId", event.target.value)}
-          >
-            <option value="">All companies</option>
-            {opts?.companies?.map((value) => (
-              <option key={value.id} value={value.id}>
-                {value.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Has offer
-          <select
-            value={filters.hasOffer}
-            onChange={(event) => setFilter("hasOffer", event.target.value)}
-          >
-            <option value="">Any</option>
-            <option value="yes">Has offer</option>
-            <option value="no">No offer</option>
-          </select>
-        </label>
-        <label>
-          Level
-          <select
-            value={filters.level}
-            onChange={(event) => setFilter("level", event.target.value)}
-          >
-            <option value="">UG + PG</option>
-            <option value="UG">UG</option>
-            <option value="PG">PG</option>
-          </select>
-        </label>
-        <label>
-          Status
-          <select
-            value={filters.status}
-            onChange={(event) => setFilter("status", event.target.value)}
-          >
-            <option value="">All statuses</option>
-            {d?.statusBreakdown?.map((value) => (
-              <option key={value.key} value={value.key}>
-                {value.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Sort by
-          <select
-            value={filters.direction}
-            onChange={(event) => setFilter("direction", event.target.value)}
-          >
-            <option value="asc">Scholar No. ascending</option>
-            <option value="desc">Scholar No. descending</option>
-          </select>
-        </label>
-        <button className="filter-reset" onClick={resetFilters}>
-          Reset filters
-        </button>
-      </section>
       {isLoading ? (
         <div className="loading-box">Loading dashboard data…</div>
       ) : (
         d && (
           <>
-            <div className="matching-count">
-              {preview?.total ?? 0} matching students
-            </div>
             <section
               className="metric-grid dashboard-kpis"
               aria-label="Placement key performance indicators"
@@ -1014,7 +868,7 @@ function Dashboard() {
               <article className="panel insight-panel">
                 <PanelTitle
                   title="Package summary"
-                  subtitle="Each placed student contributes their highest CTC"
+                  subtitle="Highest CTC per placed student; missing course levels appear as Unclassified"
                 />
                 <div className="table-wrap">
                   <table>
@@ -1028,7 +882,7 @@ function Dashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {["UG", "PG"].map((level) => {
+                      {["UG", "PG", "Unclassified"].map((level) => {
                         const item = d.packageSummary?.[level] || {};
                         return (
                           <tr key={level}>
@@ -1084,7 +938,7 @@ function Dashboard() {
               <article className="panel insight-panel">
                 <PanelTitle
                   title="Placement percentage by school"
-                  subtitle="Placed students / total students"
+                  subtitle="Eligible students with offers / eligible students"
                 />
                 <div className="school-list">
                   {d.schoolStats?.length ? (
@@ -1095,7 +949,7 @@ function Dashboard() {
                           <i style={{ width: `${item.placementRate}%` }} />
                         </div>
                         <strong>
-                          {item.placed} / {item.total}
+                          {item.eligiblePlaced} / {item.eligible}
                         </strong>
                       </div>
                     ))
@@ -1134,7 +988,7 @@ function Dashboard() {
               <article className="panel insight-panel">
                 <PanelTitle
                   title="UG vs PG comparison"
-                  subtitle="Placed students / total students"
+                  subtitle="Eligible offer holders by level; missing course levels are Unclassified"
                 />
                 <div className="level-compare">
                   {d.levelComparison?.map((item) => (
@@ -1154,151 +1008,13 @@ function Dashboard() {
                       </div>
                       <b>
                         {item.total
-                          ? Math.round((item.placed / item.total) * 100)
-                          : 0}
-                        %
+                          ? `${Math.round((item.placed / item.total) * 100)}%`
+                          : "—"}
                       </b>
                     </div>
                   ))}
                 </div>
               </article>
-            </section>
-            <section className="panel student-preview">
-              <div className="panel-heading">
-                <div>
-                  <h2>Student list preview</h2>
-                  <p>
-                    {preview?.total ?? 0} matching students · highest offer per
-                    student
-                  </p>
-                </div>
-                <span className="page-count">
-                  Page {preview?.page || 1} of {preview?.pages || 1}
-                </span>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>
-                        <input
-                          type="checkbox"
-                          aria-label="Select students on page"
-                          checked={allPageSelected}
-                          onChange={(event) =>
-                            setSelected(
-                              event.target.checked
-                                ? preview.items.map((x) => x.id)
-                                : [],
-                            )
-                          }
-                        />
-                      </th>
-                      <th>S.No.</th>
-                      <th>Scholar No.</th>
-                      <th>Student</th>
-                      <th>Course / Specialization</th>
-                      <th>Status</th>
-                      <th>Offers (highest / joined)</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview?.items?.length ? (
-                      preview.items.map((row) => (
-                        <tr key={row.id}>
-                          <td>
-                            <input
-                              type="checkbox"
-                              aria-label={`Select ${row.name}`}
-                              checked={selected.includes(row.id)}
-                              onChange={(event) =>
-                                setSelected((current) =>
-                                  event.target.checked
-                                    ? [...new Set([...current, row.id])]
-                                    : current.filter((id) => id !== row.id),
-                                )
-                              }
-                            />
-                          </td>
-                          <td>{row.serial}</td>
-                          <td>{row.scholarNumber}</td>
-                          <td>
-                            <div className="student-summary">
-                              <strong>{row.name}</strong>
-                              <span>
-                                {row.phone || "—"} · {row.email || "—"}
-                              </span>
-                            </div>
-                          </td>
-                          <td>
-                            {row.course}
-                            {row.specialization !== "—"
-                              ? ` / ${row.specialization}`
-                              : ""}
-                          </td>
-                          <td>
-                            <span className={`status-pill ${row.statusKey}`}>
-                              {row.status}
-                            </span>
-                          </td>
-                          <td>
-                            {row.offerCount} · {formatLpa(row.highestOffer)}{" "}
-                            {row.joined ? "· Joined" : ""}
-                          </td>
-                          <td>
-                            <button
-                              className="row-action"
-                              onClick={() => setEditing(row)}
-                            >
-                              Edit
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="8" className="table-empty">
-                          No students match these filters.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="table-pagination">
-                <span>{preview?.total ?? 0} matching students</span>
-                <div>
-                  <button
-                    onClick={() => {
-                      setFilters((current) => ({
-                        ...current,
-                        page: Math.max(1, (preview?.page || 1) - 1),
-                      }));
-                      setSelected([]);
-                    }}
-                    disabled={(preview?.page || 1) <= 1}
-                  >
-                    Previous
-                  </button>
-                  <span>Page {preview?.page || 1}</span>
-                  <button
-                    onClick={() => {
-                      setFilters((current) => ({
-                        ...current,
-                        page: Math.min(
-                          preview?.pages || 1,
-                          (preview?.page || 1) + 1,
-                        ),
-                      }));
-                      setSelected([]);
-                    }}
-                    disabled={(preview?.page || 1) >= (preview?.pages || 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
             </section>
             <section className="dashboard-grid lower-grid">
               <article className="panel table-panel">
@@ -1551,11 +1267,12 @@ function DataPage({ type }) {
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [courseManager, setCourseManager] = useState(false);
   const [studentTab, setStudentTab] = useState("records");
   const studentsQuery = useStudentsQuery(
     { search: term, page, limit: 25 },
-    { skip: type !== "students" },
+    { skip: true },
   );
   const organizationsQuery = useOrganizationsQuery(undefined, {
     skip: type !== "organizations",
@@ -1656,12 +1373,17 @@ function DataPage({ type }) {
             <div className="student-page-actions">
               {JSON.parse(localStorage.getItem("placement_user") || "{}")
                 .role === "admin" && (
-                <button
-                  className="button secondary-button"
-                  onClick={() => setCourseManager(true)}
-                >
-                  <BookOpen size={15} /> Manage courses
-                </button>
+                  <>
+                    <Link className="button secondary-button" to="/bulk-uploads?type=students">
+                      <Upload size={15} /> Bulk upload
+                    </Link>
+                    <button
+                      className="button secondary-button"
+                      onClick={() => setCourseManager(true)}
+                    >
+                      <BookOpen size={15} /> Manage courses
+                    </button>
+                  </>
               )}
               <button
                 className="button primary-button"
@@ -1699,8 +1421,10 @@ function DataPage({ type }) {
           </button>
         </div>
       )}
-      {type === "students" && studentTab === "summary" ? (
-        <CourseSummary />
+      {type === "students" ? (
+        studentTab === "summary" ? <CourseSummary /> : (
+          <StudentDirectory onEdit={(student) => { setEditing(student); setModal(true); }} />
+        )
       ) : (
         <section className="panel data-panel">
           <div className="table-toolbar">
@@ -1796,7 +1520,7 @@ function DataPage({ type }) {
         </section>
       )}
       {type === "students" && modal && (
-        <StudentModal onClose={() => setModal(false)} />
+        <StudentModal student={editing} onClose={() => { setModal(false); setEditing(null); }} />
       )}
       {type === "students" && courseManager && (
         <CourseCatalogModal onClose={() => setCourseManager(false)} />
@@ -1804,6 +1528,51 @@ function DataPage({ type }) {
     </>
   );
 }
+function StudentDirectory({onEdit}) {
+  const initialFilters={search:"",school:"",courseId:"",companyId:"",hasOffer:"",level:"",status:"",direction:"asc",page:1};
+  const [filters,setFilters]=useState(initialFilters),[busyExport,setBusyExport]=useState(""),[message,setMessage]=useState("");
+  const {data,isLoading,isError}=useDashboardQuery(filters);
+  const dashboard=data?.data,preview=dashboard?.studentPreview,rows=preview?.items||[],options=dashboard?.filterOptions||{};
+  const setFilter=(key,value)=>setFilters(current=>({...current,[key]:value,page:1}));
+  async function exportStudents(format){
+    setBusyExport(format);setMessage("");
+    try{
+      const {data:response}=await api.get("/analytics/dashboard",{params:{...filters,export:"true",format}});
+      const exportRows=response.data.studentPreview.items||[];
+      const columns=[["serial","S.No."],["scholarNumber","Scholar No."],["name","Student"],["phone","Phone"],["email","Email"],["course","Course"],["specialization","Specialization"],["status","Status"],["offerCount","Offers"],["highestOffer","Highest Offer (LPA)"],["highestOfferCompany","Highest Offer Company"],["joined","Joined"]];
+      if(format==="csv"){
+        const csv=[columns.map(([,heading])=>heading),...exportRows.map(row=>columns.map(([key])=>row[key]===true?"Yes":row[key]===false?"No":row[key]??""))].map(line=>line.map(value=>`"${String(value).replaceAll('"','""')}"`).join(",")).join("\r\n");
+        saveFile(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}),`placement-students-${Date.now()}.csv`);
+      }else{
+        const ExcelJS=(await import("exceljs")).default,workbook=new ExcelJS.Workbook(),sheet=workbook.addWorksheet("Students");
+        sheet.addRow(columns.map(([,heading])=>heading));exportRows.forEach(row=>sheet.addRow(columns.map(([key])=>row[key]===true?"Yes":row[key]===false?"No":row[key]??"")));
+        sheet.getRow(1).font={bold:true};sheet.columns.forEach(column=>column.width=22);
+        saveFile(new Blob([await workbook.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),`placement-students-${Date.now()}.xlsx`);
+      }
+      setMessage(`${exportRows.length} matching student records exported.`);
+    }catch(error){setMessage(error?.response?.data?.error?.message||"Export failed. Please try again.");}finally{setBusyExport("");}
+  }
+  return <>
+    {message&&<div className="notice"><span>{message}</span><button className="icon-btn" onClick={()=>setMessage("")} aria-label="Dismiss export message"><X size={14}/></button></div>}
+    <div className="dashboard-toolbar student-directory-actions"><button className="button secondary-button" onClick={()=>exportStudents("xlsx")} disabled={Boolean(busyExport)||isLoading}><Download size={14}/>{busyExport==="xlsx"?"Exporting…":"Export Excel"}</button><button className="button secondary-button" onClick={()=>exportStudents("csv")} disabled={Boolean(busyExport)||isLoading}><Download size={14}/>{busyExport==="csv"?"Exporting…":"Export CSV"}</button></div>
+    <input className="dashboard-search" value={filters.search} onChange={event=>setFilter("search",event.target.value)} placeholder="Search scholar number, student name, phone, or company…" aria-label="Search students"/>
+    <section className="filter-grid" aria-label="Student filters">
+      <label>School<select value={filters.school} onChange={event=>setFilter("school",event.target.value)}><option value="">All schools</option>{options.schools?.map(value=><option key={value}>{value}</option>)}</select></label>
+      <label>Course<select value={filters.courseId} onChange={event=>setFilter("courseId",event.target.value)}><option value="">All courses</option>{options.courses?.map(value=><option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
+      <label>Company<select value={filters.companyId} onChange={event=>setFilter("companyId",event.target.value)}><option value="">All companies</option>{options.companies?.map(value=><option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
+      <label>Has offer<select value={filters.hasOffer} onChange={event=>setFilter("hasOffer",event.target.value)}><option value="">Any</option><option value="yes">Has offer</option><option value="no">No offer</option></select></label>
+      <label>Level<select value={filters.level} onChange={event=>setFilter("level",event.target.value)}><option value="">UG + PG</option><option value="UG">UG</option><option value="PG">PG</option></select></label>
+      <label>Status<select value={filters.status} onChange={event=>setFilter("status",event.target.value)}><option value="">All statuses</option>{dashboard?.statusBreakdown?.map(value=><option key={value.key} value={value.key}>{value.label}</option>)}</select></label>
+      <label>Sort by<select value={filters.direction} onChange={event=>setFilter("direction",event.target.value)}><option value="asc">Scholar No. ascending</option><option value="desc">Scholar No. descending</option></select></label>
+      <button className="filter-reset" onClick={()=>setFilters(initialFilters)}>Reset filters</button>
+    </section>
+    <section className="panel student-preview"><div className="panel-heading"><div><h2>Student records</h2><p>{preview?.total??0} matching students · highest offer per student</p></div><span className="page-count">Page {preview?.page||1} of {preview?.pages||1}</span></div>
+      {isLoading?<div className="loading-box">Loading students…</div>:isError?<div className="empty-state"><GraduationCap size={22}/><strong>Could not load students</strong><span>Check analytics and student read permissions.</span></div>:<div className="table-wrap"><table><thead><tr><th>S.No.</th><th>Scholar No.</th><th>Student</th><th>Course / Specialization</th><th>Status</th><th>Offers (highest / joined)</th><th>Action</th></tr></thead><tbody>{rows.length?rows.map(row=><tr key={row.id}><td>{row.serial}</td><td>{row.scholarNumber}</td><td><div className="student-summary"><strong>{row.name}</strong><span>{row.phone||"—"} · {row.email||"—"}</span></div></td><td>{row.course}{row.specialization!=="—"?` / ${row.specialization}`:""}</td><td><span className={`status-pill ${row.statusKey}`}>{row.status}</span></td><td>{row.offerCount} · {formatLpa(row.highestOffer)} {row.joined?"· Joined":""}</td><td><button className="row-action" onClick={()=>onEdit(row)}>Edit</button></td></tr>):<tr><td colSpan="7" className="table-empty">No students match these filters.</td></tr>}</tbody></table></div>}
+      <div className="table-pagination"><span>{preview?.total??0} matching students</span><div><button onClick={()=>setFilters(current=>({...current,page:Math.max(1,(preview?.page||1)-1)}))} disabled={(preview?.page||1)<=1||isLoading}>Previous</button><span>Page {preview?.page||1}</span><button onClick={()=>setFilters(current=>({...current,page:Math.min(preview?.pages||1,(preview?.page||1)+1)}))} disabled={isLoading||(preview?.page||1)>=(preview?.pages||1)}>Next</button></div></div>
+    </section>
+  </>;
+}
+
 function CourseCatalogModal({ onClose }) {
   const [catalog, setCatalog] = useState([]);
   const [schools, setSchools] = useState([

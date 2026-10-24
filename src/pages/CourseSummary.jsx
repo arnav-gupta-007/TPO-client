@@ -3,7 +3,7 @@ import { Download, Search } from 'lucide-react';
 import { api } from '../services/api.js';
 
 const columns=[
-  ['course','Course'],['specialization','Specialization'],['level','Education Level'],['totalStudents','Total Students'],['eligibleStudents','Eligible Students'],['placedStudents','Placed Students'],['placementPercentage','Placement Percentage'],['joinedStudents','Joined Students'],['notJoinedStudents','Not Joined Students'],['leftStudents','Students Who Left'],['notPlacedStudents','Not Placed Students'],['withdrawnStudents','Withdrawn Students'],['debarredStudents','Debarred Students'],['totalOffers','Total Offers'],['highestCtc','Highest CTC'],['averageCtc','Average CTC'],
+  ['course','Course'],['specialization','Specialization'],['level','Education Level'],['totalStudents','Total Students'],['eligibleStudents','Eligible Students'],['eligiblePlacedStudents','Eligible Placed Students'],['placedStudents','Placed Students'],['placementPercentage','Eligible Placement Percentage'],['joinedStudents','Joined Students'],['notJoinedStudents','Not Joined Students'],['leftStudents','Students Who Left'],['notPlacedStudents','Not Placed Students'],['withdrawnStudents','Withdrawn Students'],['debarredStudents','Debarred Students'],['totalOffers','Total Offers'],['highestCtc','Highest CTC'],['averageCtc','Average CTC'],
 ];
 const formatCtc=value=>value==null?'—':`${Number(value).toFixed(2)} LPA`;
 const formatCell=(key,value)=>key==='placementPercentage'?`${Number(value||0).toFixed(1)}%`:key==='highestCtc'||key==='averageCtc'?formatCtc(value):value??'—';
