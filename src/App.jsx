@@ -69,7 +69,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() =>
-    localStorage.getItem("placement_theme") === "light" ? "light" : "dark",
+    localStorage.getItem("placement_theme") === "dark" ? "dark" : "light",
   );
   const [signedIn, setSignedIn] = useState(
     Boolean(localStorage.getItem("placement_access_token")),
@@ -91,6 +91,8 @@ function App() {
     return (
       <Login
         onSignedIn={(nextUser) => {
+          setSidebarOpen(false);
+          setUserMenuOpen(false);
           setUser(nextUser);
           setSignedIn(true);
         }}
@@ -117,6 +119,8 @@ function App() {
     } finally {
       localStorage.removeItem("placement_access_token");
       localStorage.removeItem("placement_user");
+      setSidebarOpen(false);
+      setUserMenuOpen(false);
       setUser({});
       setSignedIn(false);
     }
@@ -324,7 +328,6 @@ function Login({ onSignedIn }) {
         <div className="brand-mark login-mark">
           <img src="/color-logo.png" alt="Kommon School" />
         </div>
-        <span className="eyebrow">PIMR GWALIOR</span>
         <h1>Placement Cell</h1>
         <p>Sign in to manage student placements and campus recruitment.</p>
         <div
@@ -362,7 +365,7 @@ function Login({ onSignedIn }) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@pimr.edu"
+                  placeholder="example@college.com"
                 />
               </label>
               <label>
@@ -444,9 +447,7 @@ function Login({ onSignedIn }) {
           <ShieldCheck size={13} /> Secure staff access
         </div>
       </section>
-      <span className="login-attribution">
-        PRESTIGE INSTITUTE OF MANAGEMENT AND RESEARCH · GWALIOR
-      </span>
+    
     </div>
   );
 }
@@ -804,12 +805,11 @@ function Dashboard() {
         title="Dashboard"
         description="Placement outcomes, package summaries, and student records."
         action={
-          <button
-            className="button primary-button"
-            onClick={() => setAddOpen(true)}
-          >
-            <Plus size={15} /> Add Student
-          </button>
+          <div className="student-page-actions dashboard-page-actions">
+            <button className="button primary-button" onClick={() => setAddOpen(true)}><Plus size={15} /> Add Student</button>
+            {(JSON.parse(localStorage.getItem("placement_user") || "{}").role === "admin" || JSON.parse(localStorage.getItem("placement_user") || "{}").permissions?.includes("drives:write")) && <Link className="button secondary-button" to="/recruitment?create=1"><CalendarDays size={15} /> Create drive</Link>}
+            {JSON.parse(localStorage.getItem("placement_user") || "{}").role === "admin" && <details className="dashboard-more-actions"><summary className="button secondary-button">More actions <ChevronDown size={14}/></summary><div className="dashboard-more-menu"><Link to="/bulk-uploads?type=students"><Upload size={14}/> Bulk students</Link><Link to="/bulk-uploads?type=organizations"><Upload size={14}/> Bulk organizations</Link></div></details>}
+          </div>
         }
       />
       {isError && (
@@ -830,22 +830,6 @@ function Dashboard() {
           </button>
         </div>
       )}
-      <div className="dashboard-toolbar">
-        <NavLink to="/recruitment" className="button secondary-button">
-          <Activity size={14} /> Recruitment
-        </NavLink>
-        {JSON.parse(localStorage.getItem("placement_user") || "{}").role ===
-          "admin" && (
-          <>
-            <NavLink to="/bulk-uploads?type=students" className="button secondary-button">
-              <Upload size={14} /> Bulk students
-            </NavLink>
-            <NavLink to="/bulk-uploads?type=organizations" className="button secondary-button">
-              <Upload size={14} /> Bulk organizations
-            </NavLink>
-          </>
-        )}
-      </div>
       {isLoading ? (
         <div className="loading-box">Loading dashboard data…</div>
       ) : (
@@ -863,6 +847,32 @@ function Dashboard() {
                   icon={icon}
                 />
               ))}
+            </section>
+            <section className="dashboard-grid lower-grid">
+              <article className="panel table-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Recent offers</h2>
+                    <p>Latest offers for matching students</p>
+                  </div>
+                  <NavLink to="/offers" className="text-link">
+                    View all <ArrowUpRight size={14} />
+                  </NavLink>
+                </div>
+                <OffersPreview offers={d.recentOffers || []} />
+              </article>
+              <article className="panel drives-panel">
+                <div className="panel-heading">
+                  <div>
+                    <h2>Upcoming drives</h2>
+                    <p>Recruitment on your calendar</p>
+                  </div>
+                  <NavLink to="/drives" className="text-link">
+                    View all <ArrowUpRight size={14} />
+                  </NavLink>
+                </div>
+                <DrivePreview drives={d.upcomingDrives || []} />
+              </article>
             </section>
             <section className="insight-grid">
               <article className="panel insight-panel">
@@ -1014,32 +1024,6 @@ function Dashboard() {
                     </div>
                   ))}
                 </div>
-              </article>
-            </section>
-            <section className="dashboard-grid lower-grid">
-              <article className="panel table-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Recent offers</h2>
-                    <p>Latest offers for matching students</p>
-                  </div>
-                  <NavLink to="/offers" className="text-link">
-                    View all <ArrowUpRight size={14} />
-                  </NavLink>
-                </div>
-                <OffersPreview offers={d.recentOffers || []} />
-              </article>
-              <article className="panel drives-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Upcoming drives</h2>
-                    <p>Recruitment on your calendar</p>
-                  </div>
-                  <NavLink to="/drives" className="text-link">
-                    View all <ArrowUpRight size={14} />
-                  </NavLink>
-                </div>
-                <DrivePreview drives={d.upcomingDrives || []} />
               </article>
             </section>
           </>
