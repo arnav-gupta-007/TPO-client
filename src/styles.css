@@ -872,6 +872,30 @@ html[data-theme="light"] .round-result-select { border-color:#dce2eb;background:
 .saved-eligibility-source.is-calculated { border-color:#287e59;background:#153326;color:#86ddb0; }
 .saved-eligibility-source.is-manual { border-color:#48589b;background:#222b4b;color:#b9c5ff; }
 .saved-eligible-empty { padding:20px 12px;color:#8994a3;font-size:10px;text-align:center; }
+.drive-details-workspace { display:grid;gap:13px;margin:16px 0 8px; }
+.drive-details-header { display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 2px; }
+.drive-details-header h3 { margin:4px 0;color:#e6ebf3;font-size:15px; }
+.drive-details-header p { margin:0;color:#8f9aaa;font-size:10px;line-height:1.5; }
+.drive-details-card { padding:16px;border:1px solid #303846;border-radius:10px;background:#141820; }
+.drive-details-section-heading { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;color:#a8b5ff; }
+.drive-details-section-heading>div { display:grid;gap:4px; }
+.drive-details-section-heading strong { color:#e3e8f0;font-size:12px; }
+.drive-details-section-heading span { color:#8994a3;font-size:9px; }
+.drive-jd-file-row { display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px;border:1px dashed #394354;border-radius:8px;background:#191e27; }
+.drive-jd-file-name { display:flex;align-items:center;gap:8px;flex:1;min-width:180px;color:#a8b5ff;font-size:11px; }
+.drive-jd-file-name span { overflow-wrap:anywhere;color:#dbe1eb; }
+.drive-jd-upload { position:relative;overflow:hidden; }
+.drive-jd-upload input { position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer; }
+.drive-jd-selected { flex-basis:100%;color:#8e99a8;font-size:9px; }
+.drive-details-readonly { display:block;margin-top:9px;color:#8e99a8;font-size:9px; }
+.drive-details-form { display:grid;gap:12px; }
+.drive-details-form>label { display:grid;gap:6px;color:#c3ccd8;font-size:10px;font-weight:600; }
+.drive-details-form textarea { width:100%;padding:10px 11px;border:1px solid #343d4a;border-radius:7px;background:#10141b;color:#e5eaf2;font:inherit;font-size:11px;line-height:1.6;resize:vertical; }
+.drive-details-form textarea:focus { outline:2px solid #7181ce;outline-offset:1px; }
+.drive-details-form textarea:disabled { opacity:.7;cursor:not-allowed; }
+.drive-details-form label small { justify-self:end;color:#778394;font-size:8px;font-weight:400; }
+.drive-details-form-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:5px; }
+.drive-details-form-footer>span { color:#929cab;font-size:9px;line-height:1.5; }
 html[data-theme="light"] .saved-eligible-section { border-color:#e1e6ee;background:#fff; }
 html[data-theme="light"] .saved-eligible-heading h3 { color:#202938; }
 html[data-theme="light"] .saved-eligible-heading p { color:#667085; }
@@ -882,6 +906,17 @@ html[data-theme="light"] .saved-eligibility-source { border-color:#dce2eb;backgr
 html[data-theme="light"] .saved-eligibility-source.is-calculated { border-color:#b8e2cc;background:#effaf3;color:#187346; }
 html[data-theme="light"] .saved-eligibility-source.is-manual { border-color:#dce3ff;background:#f0f2ff;color:#465fc4; }
 html[data-theme="light"] .saved-eligible-empty { color:#667085; }
+html[data-theme="light"] .drive-details-header h3,html[data-theme="light"] .drive-details-section-heading strong { color:#202938; }
+html[data-theme="light"] .drive-details-header p,html[data-theme="light"] .drive-details-section-heading span { color:#667085; }
+html[data-theme="light"] .drive-details-card { border-color:#e1e6ee;background:#fff; }
+html[data-theme="light"] .drive-details-section-heading { color:#5269d8; }
+html[data-theme="light"] .drive-jd-file-row { border-color:#d3dbe7;background:#f8f9fc; }
+html[data-theme="light"] .drive-jd-file-name span { color:#344054; }
+html[data-theme="light"] .drive-jd-selected,html[data-theme="light"] .drive-details-readonly { color:#667085; }
+html[data-theme="light"] .drive-details-form>label { color:#344054; }
+html[data-theme="light"] .drive-details-form textarea { border-color:#d0d5dd;background:#fff;color:#202938; }
+html[data-theme="light"] .drive-details-form label small,html[data-theme="light"] .drive-details-form-footer>span { color:#667085; }
+@media(max-width:760px) { .drive-details-form-footer { align-items:flex-start;flex-direction:column; }.drive-jd-file-row { align-items:flex-start; }.drive-jd-file-name { flex-basis:100%; } }
 @media(max-width:540px) { .saved-eligible-section { padding:11px; }.saved-eligible-heading { align-items:flex-start;flex-direction:column; }.saved-eligible-toolbar .table-search { width:100%; } }
 
 /* Per-round CSV import and final notification placeholder. */
@@ -898,6 +933,8 @@ html[data-theme="light"] .saved-eligible-empty { color:#667085; }
 .round-bulk-toolbar>div>span { color:#8994a3;font-size:9px; }
 .round-bulk-upload-row { display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;padding:12px;border:1px dashed #394354;border-radius:8px;background:#191e27; }
 .round-csv-picker { display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer; }
+.round-csv-picker.is-locked { cursor:not-allowed;opacity:.72; }
+.round-csv-picker.is-locked .button { cursor:not-allowed; }
 .round-csv-picker input { position:absolute;width:1px;height:1px;overflow:hidden;opacity:0; }
 .round-csv-picker input:focus-visible+.button { outline:2px solid #8493f2;outline-offset:2px; }
 .round-csv-picker small { overflow:hidden;color:#9aa5b4;font-size:9px;text-overflow:ellipsis;white-space:nowrap; }
@@ -1055,3 +1092,270 @@ html[data-theme="light"] .offer-details-form input,html[data-theme="light"] .off
 html[data-theme="light"] .offer-remove-letter { color:#b5473f; }
 @media(max-width:900px) { .offers-content { grid-template-columns:1fr; }.offers-candidate-list { max-height:300px; } }
 @media(max-width:540px) { .offers-heading,.offer-detail-heading { align-items:flex-start;flex-direction:column; }.offers-passed { margin-left:auto; }.offer-letter-card { flex-wrap:wrap; }.offer-upload-button { margin-left:auto; }.offer-details-form { grid-template-columns:1fr; }.offer-notes-field,.offer-form-footer { grid-column:1; }.offer-form-footer { align-items:flex-start;flex-direction:column; } }
+.eligibility-policy-fields { display:grid;gap:9px;padding:13px;border:1px solid #394467;border-radius:8px;background:#171d2b; }
+.eligibility-policy-fields>p,.eligibility-manual-upload p { margin:0;color:#929dad;font-size:10px;line-height:1.5; }
+.eligibility-manual-upload { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px;border:1px dashed #465168;border-radius:8px;background:#151a22; }
+.eligibility-manual-upload>div:first-child { display:grid;gap:4px; }
+.eligibility-manual-upload>div:first-child strong { color:#e5eaf2;font-size:11px; }
+.eligibility-manual-upload small { color:#929dad;font-size:9px; }
+.eligibility-manual-upload input[type=file] { display:none; }
+.eligibility-upload-preview { grid-column:1/-1;display:grid;gap:5px;max-height:190px;overflow:auto; }
+.eligibility-upload-preview>div { display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:7px 9px;border:1px solid #303846;border-radius:6px;background:#11151b;color:#c4cddd;font-size:9px; }
+.eligibility-upload-preview>div small { grid-column:1/-1; }
+.eligibility-upload-preview>div.has-issues { border-color:#78454b;background:#26191d; }
+.eligibility-results-toolbar { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;color:#929dad;font-size:10px; }
+.eligibility-results-toolbar label { display:flex;align-items:center;gap:8px; }
+.eligibility-results-toolbar select { min-height:32px;padding:5px 26px 5px 9px;border:1px solid #343c49;border-radius:7px;background:#10141a;color:#edf0f6; }
+html[data-theme="light"] .eligibility-policy-fields { border-color:#dce3ef;background:#f7f8fc; }
+html[data-theme="light"] .eligibility-manual-upload { border-color:#cfd7e4;background:#fafbfe; }
+html[data-theme="light"] .eligibility-manual-upload>div:first-child strong { color:#202938; }
+html[data-theme="light"] .eligibility-upload-preview>div { border-color:#e1e6ee;background:#fff;color:#475467; }
+html[data-theme="light"] .eligibility-upload-preview>div.has-issues { border-color:#edb8ba;background:#fff4f3; }
+html[data-theme="light"] .eligibility-results-toolbar select { border-color:#dce2eb;background:#fff;color:#344054; }
+@media(max-width:600px) { .eligibility-manual-upload { grid-template-columns:1fr; }.eligibility-upload-preview>div { grid-template-columns:1fr; }.eligibility-upload-preview>div small { grid-column:auto; } }
+.eligibility-override-backdrop { z-index:60; }
+.eligibility-override-modal { width:min(100%,460px); }
+.eligibility-override-modal textarea { width:100%;min-height:100px;padding:10px;border:1px solid #303640;border-radius:6px;background:#101318;color:#e6e9ef;font:11px inherit;resize:vertical; }
+.eligibility-override-modal textarea:focus { outline:0;border-color:#7789ed;box-shadow:0 0 0 2px #798cff22; }
+.eligibility-override-modal form>label { display:grid;gap:7px;color:#aab2be;font-size:10px;font-weight:600; }
+html[data-theme="light"] .eligibility-override-modal textarea { background:#fff;border-color:#dce2eb;color:#344054; }
+html[data-theme="light"] .eligibility-override-modal form>label { color:#475467; }
+.drive-setup-backdrop { z-index:70;padding:4vh 4vw; }
+.drive-setup-wizard { display:grid;grid-template-rows:auto auto minmax(0,1fr);width:min(92vw,1500px);height:min(92vh,1000px);min-height:620px;overflow:hidden;border:1px solid #323b49;border-radius:16px;background:#141920;box-shadow:0 28px 100px #000a;color:#e7ebf2; }
+.drive-setup-header { display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:24px 30px 17px;border-bottom:1px solid #2b323e; }
+.drive-setup-header h2 { margin:5px 0;font:700 22px Manrope,sans-serif;letter-spacing:-.02em; }
+.drive-setup-header p { margin:0;color:#929dad;font-size:11px; }
+.drive-setup-steps { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 30px;border-bottom:1px solid #2b323e;background:#171d25; }
+.drive-setup-steps>div { display:flex;align-items:center;gap:11px;min-width:0;color:#778291; }
+.drive-setup-steps>div>span { display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #3a4350;border-radius:50%;font-size:11px;font-weight:700; }
+.drive-setup-steps>div>div { display:grid;gap:3px;min-width:0; }
+.drive-setup-steps strong { font-size:11px; }
+.drive-setup-steps small { color:#7f8998;font-size:9px; }
+.drive-setup-steps>div.active { color:#e3e8ff; }.drive-setup-steps>div.active>span { border-color:#8493f2;background:#30395b;color:#fff;box-shadow:0 0 0 4px #8493f21a; }
+.drive-setup-steps>div.complete { color:#9bcfb6; }.drive-setup-steps>div.complete>span { border-color:#3d8d67;background:#1d392d;color:#a9e3c2; }
+.drive-setup-content { min-height:0;overflow:auto;padding:25px 30px 28px; }
+.drive-setup-form { display:grid;gap:20px;max-width:1120px;margin:0 auto; }
+.drive-setup-section-title>span { color:#97a4ff;font-size:9px;font-weight:750;letter-spacing:.12em; }
+.drive-setup-section-title h3 { margin:5px 0;color:#edf0f6;font-size:17px; }
+.drive-setup-section-title p { margin:0;color:#929dad;font-size:10px;line-height:1.6; }
+.drive-setup-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px; }
+.drive-setup-grid>label,.drive-setup-form>label { display:grid;align-content:start;gap:7px;color:#b9c2cf;font-size:10px;font-weight:650; }
+.drive-setup-grid input,.drive-setup-grid select,.drive-setup-grid textarea,.drive-setup-form>label>input,.drive-setup-form>label>select { width:100%;min-height:39px;padding:9px 11px;border:1px solid #343d4a;border-radius:8px;background:#10151b;color:#edf0f6;font-size:11px;outline:0; }
+.drive-setup-grid textarea { min-height:90px;resize:vertical;line-height:1.5; }
+.drive-setup-grid input:focus,.drive-setup-grid select:focus,.drive-setup-grid textarea:focus,.drive-setup-form>label>input:focus,.drive-setup-form>label>select:focus { border-color:#8493f2;box-shadow:0 0 0 3px #8493f220; }
+.drive-setup-grid label small { color:#8590a0;font-size:9px;font-weight:400; }
+.drive-setup-wide { grid-column:1/-1; }
+.drive-setup-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px;padding-top:16px;border-top:1px solid #2b323e; }
+.drive-setup-footer>div { display:flex;gap:9px; }
+.drive-setup-round-form { display:grid;grid-template-columns:2fr 1fr 1.2fr auto;align-items:end;gap:12px; }
+.drive-setup-round-form label { display:grid;gap:6px;color:#b9c2cf;font-size:10px;font-weight:650; }
+.drive-setup-round-form input,.drive-setup-round-form select { width:100%;height:38px;padding:0 10px;border:1px solid #343d4a;border-radius:8px;background:#10151b;color:#edf0f6;font-size:11px; }
+.drive-setup-round-list { display:grid;gap:9px;max-width:900px; }
+.drive-setup-round-list article { display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #303845;border-radius:9px;background:#171d25; }
+.drive-setup-round-list article>span { color:#9aa7ff;font-size:10px;font-weight:750; }
+.drive-setup-round-list article>div { display:grid;gap:3px;flex:1; }.drive-setup-round-list article strong { font-size:11px; }.drive-setup-round-list article small { color:#929dad;font-size:9px; }
+.drive-setup-round-list article>svg { color:#72c69c; }
+.drive-setup-empty { padding:18px;border:1px dashed #3c4552;border-radius:8px;color:#929dad;font-size:10px; }
+.drive-setup-choice-group { display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:12px;border:1px solid #303845;border-radius:9px;background:#11161d; }
+.drive-setup-choice-group legend { padding:0 5px;color:#b9c2cf;font-size:10px;font-weight:700; }
+.drive-setup-form>.drive-setup-wide { display:grid;gap:6px;color:#b9c2cf;font-size:10px;font-weight:650; }
+.drive-setup-form>.drive-setup-wide input { width:100%;height:38px;padding:0 10px;border:1px solid #343d4a;border-radius:8px;background:#10151b;color:#edf0f6; }
+.drive-setup-checks { display:flex;flex-wrap:wrap;gap:10px 18px;padding:12px 14px;border:1px solid #303845;border-radius:9px;background:#11161d; }
+.drive-setup-checks label { display:flex;align-items:center;gap:7px;color:#b9c2cf;font-size:10px; }
+.drive-setup-checks input { accent-color:#8493f2; }
+.drive-setup-preview { display:grid;gap:6px;padding:14px;border:1px solid #37435c;border-radius:9px;background:#171e2d; }
+.drive-setup-preview>strong { color:#dce3ff;font-size:12px; }.drive-setup-preview>span { color:#a4afc2;font-size:10px; }
+.drive-setup-preview-list { display:grid;gap:5px;max-height:160px;overflow:auto;margin-top:4px; }
+.drive-setup-preview-list>div { display:flex;justify-content:space-between;gap:15px;padding:7px 9px;border-radius:6px;background:#11161d;color:#c4cddd;font-size:9px; }
+.drive-setup-preview-list>div strong { color:#82d4a8; }.drive-setup-preview-list>div strong.excluded { color:#e29a9f; }
+html[data-theme="light"] .drive-setup-wizard { border-color:#dce2eb;background:#fff;color:#202938; }
+html[data-theme="light"] .drive-setup-header,html[data-theme="light"] .drive-setup-footer { border-color:#e7ebf2; }
+html[data-theme="light"] .drive-setup-steps { border-color:#e7ebf2;background:#f8f9fc; }
+html[data-theme="light"] .drive-setup-header h2,html[data-theme="light"] .drive-setup-section-title h3 { color:#202938; }
+html[data-theme="light"] .drive-setup-header p,html[data-theme="light"] .drive-setup-section-title p { color:#667085; }
+html[data-theme="light"] .drive-setup-grid>label,html[data-theme="light"] .drive-setup-form>label,html[data-theme="light"] .drive-setup-round-form label,html[data-theme="light"] .drive-setup-choice-group legend,html[data-theme="light"] .drive-setup-checks label { color:#475467; }
+html[data-theme="light"] .drive-setup-grid input,html[data-theme="light"] .drive-setup-grid select,html[data-theme="light"] .drive-setup-grid textarea,html[data-theme="light"] .drive-setup-round-form input,html[data-theme="light"] .drive-setup-round-form select,html[data-theme="light"] .drive-setup-form>.drive-setup-wide input { border-color:#dce2eb;background:#fff;color:#344054; }
+html[data-theme="light"] .drive-setup-choice-group,html[data-theme="light"] .drive-setup-checks,html[data-theme="light"] .drive-setup-round-list article { border-color:#e1e6ee;background:#f8f9fc; }
+html[data-theme="light"] .drive-setup-round-list article strong { color:#202938; }
+html[data-theme="light"] .drive-setup-preview { border-color:#dce3f4;background:#f5f7ff; }
+html[data-theme="light"] .drive-setup-preview>strong { color:#34468e; }
+html[data-theme="light"] .drive-setup-preview-list>div { background:#fff;color:#475467; }
+@media(max-width:760px) { .drive-setup-backdrop { padding:0; }.drive-setup-wizard { width:100vw;height:100dvh;min-height:0;border-radius:0; }.drive-setup-header,.drive-setup-content { padding-left:18px;padding-right:18px; }.drive-setup-steps { gap:6px;padding:12px 16px; }.drive-setup-steps small { display:none; }.drive-setup-steps>div { gap:7px; }.drive-setup-steps>div>span { flex-basis:25px;width:25px;height:25px; }.drive-setup-grid { grid-template-columns:1fr; }.drive-setup-wide { grid-column:auto; }.drive-setup-round-form { grid-template-columns:1fr 1fr; }.drive-setup-footer { align-items:stretch;flex-direction:column-reverse; }.drive-setup-footer>div { justify-content:flex-end; } }
+.drive-setup-wizard { position:relative; }
+.drive-setup-eligibility-form { max-width:1320px;gap:13px;font-family:Manrope,Inter,system-ui,sans-serif;font-size:12px; }
+.drive-setup-eligibility-form .drive-setup-section-title h3 { font-size:20px;letter-spacing:-.025em; }
+.drive-setup-eligibility-form .drive-setup-section-title p { max-width:760px;font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-choice-group { gap:7px;padding:12px 14px; }
+.drive-setup-eligibility-form .drive-setup-choice-group legend { font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 14px; }
+.drive-setup-eligibility-form .drive-setup-grid>label { font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-grid input { min-height:36px;font-size:12px; }
+.drive-setup-eligibility-form .drive-setup-checks { gap:11px 20px;padding:13px 15px; }
+.drive-setup-eligibility-form .drive-setup-checks label { font-size:11px; }
+.drive-setup-manual-upload { grid-template-columns:minmax(0,1fr) auto; }
+.drive-setup-eligibility-preview { display:grid;gap:10px;min-width:0;padding:15px;border:1px solid #303a49;border-radius:11px;background:#121821; }
+.drive-setup-preview-summary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px; }
+.drive-setup-preview-summary>div { display:grid;gap:4px;padding:11px 13px;border:1px solid #2e3744;border-radius:8px;background:#171e28; }
+.drive-setup-preview-summary strong { color:#e8edff;font-size:19px;line-height:1.1; }
+.drive-setup-preview-summary span { color:#929dad;font-size:10px; }
+.drive-setup-preview-toolbar { display:flex;align-items:center;gap:12px; }
+.drive-setup-preview-toolbar>label:first-child { display:flex;align-items:center;gap:8px;color:#aeb8c7;font-size:10px;white-space:nowrap; }
+.drive-setup-preview-toolbar select { height:35px;padding:0 28px 0 10px;border:1px solid #343d4a;border-radius:7px;background:#10151b;color:#e7ebf2;font-size:10px; }
+.drive-setup-preview-toolbar .table-search { display:flex;align-items:center;gap:7px;flex:1;max-width:360px;padding:0 9px;border:1px solid #343d4a;border-radius:7px;background:#10151b;color:#8e99a8; }
+.drive-setup-preview-toolbar .table-search input { width:100%;height:33px;border:0;background:transparent;color:#e7ebf2;font-size:10px;outline:0; }
+.drive-setup-preview-toolbar>span { margin-left:auto;color:#909aaa;font-size:10px;white-space:nowrap; }
+.drive-setup-eligibility-table { max-height:330px;border:1px solid #2b323d;border-radius:8px; }
+.drive-setup-eligibility-table table { min-width:990px; }
+.drive-setup-eligibility-table th { position:sticky;top:0;z-index:1; }
+.drive-setup-eligibility-table td { font-size:10px; }
+.drive-setup-eligibility-table .button { min-height:30px;padding:5px 8px;font-size:9px;white-space:nowrap; }
+.drive-setup-manual-dialog-backdrop { position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#050608c9; }
+.drive-setup-manual-dialog { width:min(100%,480px);padding:23px;border:1px solid #384353;border-radius:13px;background:#171d26;box-shadow:0 24px 80px #000a; }
+.drive-setup-manual-dialog h3 { margin:6px 0;color:#edf0f6;font:700 18px Manrope,Inter,sans-serif; }
+.drive-setup-manual-dialog p { color:#a0aaba;font-size:11px;line-height:1.6; }
+.drive-setup-manual-dialog form,.drive-setup-manual-dialog form label { display:grid;gap:9px;color:#bbc4d1;font-size:11px; }
+.drive-setup-manual-dialog textarea { width:100%;min-height:100px;padding:10px;border:1px solid #36404d;border-radius:8px;background:#10151b;color:#edf0f6;font:12px Manrope,Inter,sans-serif;resize:vertical; }
+.drive-setup-manual-dialog form footer { display:flex;justify-content:flex-end;gap:9px;margin-top:10px;padding-top:14px;border-top:1px solid #303844; }
+html[data-theme="light"] .drive-setup-eligibility-preview { border-color:#dce3ef;background:#f8f9fc; }
+html[data-theme="light"] .drive-setup-preview-summary>div { border-color:#e1e6ee;background:#fff; }
+html[data-theme="light"] .drive-setup-preview-summary strong { color:#34468e; }
+html[data-theme="light"] .drive-setup-preview-toolbar>label:first-child { color:#475467; }
+html[data-theme="light"] .drive-setup-preview-toolbar select,html[data-theme="light"] .drive-setup-preview-toolbar .table-search { border-color:#dce2eb;background:#fff;color:#475467; }
+html[data-theme="light"] .drive-setup-preview-toolbar .table-search input { color:#344054; }
+html[data-theme="light"] .drive-setup-manual-dialog { border-color:#dce2eb;background:#fff; }
+html[data-theme="light"] .drive-setup-manual-dialog h3 { color:#202938; }
+html[data-theme="light"] .drive-setup-manual-dialog p,html[data-theme="light"] .drive-setup-manual-dialog form label { color:#475467; }
+html[data-theme="light"] .drive-setup-manual-dialog textarea { border-color:#dce2eb;background:#fff;color:#344054; }
+@media(max-width:760px) { .drive-setup-eligibility-form .drive-setup-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.drive-setup-preview-summary { grid-template-columns:1fr; }.drive-setup-preview-toolbar { align-items:stretch;flex-direction:column; }.drive-setup-preview-toolbar .table-search { max-width:none; }.drive-setup-preview-toolbar>span { margin-left:0; } }
+.drive-setup-policy-box { display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);align-items:center;gap:20px;padding:15px 17px;border:1px solid #46527a;border-radius:10px;background:linear-gradient(125deg,#1a2031,#171b27); }
+.drive-setup-policy-box h4 { margin:5px 0;color:#e7eaff;font-size:12px; }
+.drive-setup-policy-box p { max-width:700px;margin:0;color:#9ba6bb;font-size:10px;line-height:1.55; }
+.drive-setup-policy-fields { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.drive-setup-policy-fields label { display:grid;gap:6px;color:#c3ccda;font-size:10px;font-weight:650; }
+.drive-setup-policy-fields input { width:100%;height:37px;padding:0 10px;border:1px solid #3b4557;border-radius:7px;background:#10151b;color:#edf0f6;font:11px Manrope,Inter,sans-serif; }
+.drive-setup-policy-fields input:focus { outline:0;border-color:#8493f2;box-shadow:0 0 0 3px #8493f220; }
+html[data-theme="light"] .drive-setup-policy-box { border-color:#cfd7f3;background:linear-gradient(125deg,#f0f2ff,#f8f9fc); }
+html[data-theme="light"] .drive-setup-policy-box h4 { color:#28356b; }
+html[data-theme="light"] .drive-setup-policy-box p { color:#596579; }
+html[data-theme="light"] .drive-setup-policy-fields label { color:#475467; }
+html[data-theme="light"] .drive-setup-policy-fields input { border-color:#dce2eb;background:#fff;color:#344054; }
+@media(max-width:760px) { .drive-setup-policy-box { grid-template-columns:1fr; }.drive-setup-policy-fields { grid-template-columns:1fr 1fr; } }
+.drive-row-actions { display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap; }
+.drive-delete-button { width:32px;height:32px;padding:0;border-radius:6px; }
+.drive-delete-button:hover,.drive-delete-confirm-button:hover { border-color:#8a4b52;background:#392226;color:#ffc2c6; }
+.drive-delete-confirm { display:grid;gap:8px; }
+.drive-delete-confirm>p { margin:0;color:#a6afbc;font-size:11px;line-height:1.7; }
+.drive-delete-confirm>p strong { color:#edf0f6; }
+.drive-delete-confirm-icon { display:grid;place-items:center;width:42px;height:42px;border:1px solid #684047;border-radius:11px;background:#2b1d22;color:#e99ca4; }
+.drive-delete-confirm .modal-actions { margin-top:14px; }
+.drive-delete-confirm-button { height:35px;padding:0 12px; }
+html[data-theme="light"] .drive-delete-confirm>p { color:#596579; }
+html[data-theme="light"] .drive-delete-confirm>p strong { color:#202938; }
+html[data-theme="light"] .drive-delete-confirm-icon { border-color:#efc9cc;background:#fff1f2;color:#a33f47; }
+@media(max-width:600px) { .drive-row-actions { justify-content:flex-start; }.drive-open-link { padding:0 8px; } }
+.drive-setup-rule-section { display:grid;gap:13px;padding:15px 17px;border:1px solid #303a49;border-radius:11px;background:#151b23; }
+.drive-setup-rule-heading { display:flex;align-items:flex-start;gap:11px; }
+.drive-setup-rule-heading>div { display:grid;gap:4px; }
+.drive-setup-rule-number { display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid #455181;border-radius:8px;background:#232b45;color:#c3cdff;font-size:10px;font-weight:750; }
+.drive-setup-rule-heading .eyebrow { color:#929fe8;font-size:8px; }
+.drive-setup-rule-heading h4 { margin:0;color:#e7ebf2;font-size:12px; }
+.drive-setup-rule-heading p { margin:0;color:#929dad;font-size:10px;line-height:1.5; }
+.drive-setup-multi-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px; }
+.drive-setup-multi-select { position:relative;min-width:0; }
+.drive-setup-multi-select>summary { display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:43px;padding:7px 11px;border:1px solid #384252;border-radius:8px;background:#10151b;color:#e7ebf2;list-style:none;cursor:pointer; }
+.drive-setup-multi-select>summary::-webkit-details-marker { display:none; }
+.drive-setup-multi-select>summary>span { display:grid;gap:3px;min-width:0; }
+.drive-setup-multi-select>summary small { color:#8d98a8;font-size:9px; }
+.drive-setup-multi-select>summary strong { overflow:hidden;color:#e7ebf2;font-size:10px;font-weight:600;text-overflow:ellipsis;white-space:nowrap; }
+.drive-setup-multi-select>summary>svg { flex:0 0 auto;color:#8995a7;transition:transform .15s; }
+.drive-setup-multi-select[open]>summary { border-color:#8493f2;border-radius:8px 8px 0 0; }
+.drive-setup-multi-select[open]>summary>svg { transform:rotate(180deg); }
+.drive-setup-multi-options { position:absolute;top:100%;left:0;right:0;z-index:8;display:grid;gap:2px;max-height:220px;overflow:auto;padding:6px;border:1px solid #8493f2;border-top:0;border-radius:0 0 8px 8px;background:#171d26;box-shadow:0 14px 30px #0008; }
+.drive-setup-multi-options label { display:flex;align-items:center;gap:8px;min-height:33px;padding:6px 8px;border-radius:5px;color:#c6cfdd;font-size:10px;cursor:pointer; }
+.drive-setup-multi-options label:hover { background:#242d3c; }
+.drive-setup-multi-options input { width:14px;height:14px;margin:0;accent-color:#8493f2; }
+.drive-setup-multi-options>small { padding:8px;color:#929dad;font-size:10px; }
+.drive-setup-toggle { display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 10px;border:1px solid #303a49;border-radius:7px;background:#11161d;color:#b9c2cf;font-size:10px; }
+.drive-setup-toggle input { accent-color:#8493f2; }
+.drive-setup-policy-box { grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr); }
+.drive-setup-policy-box .drive-setup-rule-heading h4 { color:#e7eaff; }
+.drive-setup-policy-box .drive-setup-rule-number.is-policy { border-color:#726344;background:#332c1d;color:#f2d99b; }
+html[data-theme="light"] .drive-setup-rule-section { border-color:#e1e6ee;background:#f9fafc; }
+html[data-theme="light"] .drive-setup-rule-heading h4 { color:#202938; }
+html[data-theme="light"] .drive-setup-rule-heading p { color:#667085; }
+html[data-theme="light"] .drive-setup-rule-number { border-color:#dce3ff;background:#edf0ff;color:#5269d8; }
+html[data-theme="light"] .drive-setup-multi-select>summary { border-color:#dce2eb;background:#fff;color:#344054; }
+html[data-theme="light"] .drive-setup-multi-select>summary strong { color:#344054; }
+html[data-theme="light"] .drive-setup-multi-options { border-color:#aebaf4;background:#fff;box-shadow:0 12px 25px #3440541a; }
+html[data-theme="light"] .drive-setup-multi-options label { color:#475467; }
+html[data-theme="light"] .drive-setup-multi-options label:hover { background:#f0f2ff; }
+html[data-theme="light"] .drive-setup-toggle { border-color:#e1e6ee;background:#fff;color:#475467; }
+html[data-theme="light"] .drive-setup-policy-box .drive-setup-rule-heading h4 { color:#28356b; }
+html[data-theme="light"] .drive-setup-policy-box .drive-setup-rule-number.is-policy { border-color:#e9ddba;background:#fff8e7;color:#856b2f; }
+@media(max-width:760px) { .drive-setup-multi-grid { grid-template-columns:1fr; }.drive-setup-policy-box { grid-template-columns:1fr; } }
+/* Step 3: restrained wireframe layout and predictable responsive sizing. */
+.drive-setup-eligibility-form { width:100%;max-width:1320px;gap:14px;font-family:Inter,Manrope,system-ui,sans-serif;font-size:12px; }
+.drive-setup-eligibility-form .drive-setup-section-title { padding-bottom:12px;border-bottom:1px solid #303844; }
+.drive-setup-eligibility-form .drive-setup-section-title h3 { font-size:20px;line-height:1.25; }
+.drive-setup-eligibility-form .drive-setup-section-title p { max-width:760px;font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-rule-section { min-width:0;gap:14px;padding:15px;border:1px solid #353d49;border-radius:8px;background:#151a21;box-shadow:none; }
+.drive-setup-eligibility-form .drive-setup-rule-heading { align-items:center; }
+.drive-setup-eligibility-form .drive-setup-rule-number { flex-basis:27px;width:27px;height:27px;border-radius:6px;box-shadow:none; }
+.drive-setup-eligibility-form .drive-setup-rule-heading h4 { font-size:13px;line-height:1.35; }
+.drive-setup-eligibility-form .drive-setup-rule-heading p { font-size:10px; }
+.drive-setup-eligibility-form .drive-setup-grid { grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+.drive-setup-eligibility-form .drive-setup-grid>label { min-width:0;gap:6px;font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-grid input { min-width:0;height:38px;min-height:38px;padding:0 10px;font-size:12px; }
+.drive-setup-eligibility-form .drive-setup-multi-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.drive-setup-eligibility-form .drive-setup-multi-select { min-width:0; }
+.drive-setup-eligibility-form .drive-setup-multi-select>summary { min-height:44px;border-radius:6px;box-shadow:none; }
+.drive-setup-eligibility-form .drive-setup-multi-select[open]>summary { border-radius:6px 6px 0 0; }
+.drive-setup-eligibility-form .drive-setup-multi-options { max-height:min(240px,35vh);border-radius:0 0 6px 6px;box-shadow:0 8px 18px #0003; }
+.drive-setup-eligibility-form .drive-setup-wide { grid-column:1/-1; }
+.drive-setup-eligibility-form .drive-setup-toggle { min-height:44px;border-radius:6px;font-size:11px; }
+.drive-setup-eligibility-form .drive-setup-policy-box { min-width:0;grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:18px;padding:15px;border:1px solid #353d49;border-radius:8px;background:#151a21;box-shadow:none; }
+.drive-setup-eligibility-form .drive-setup-policy-box p { max-width:620px;font-size:10px; }
+.drive-setup-eligibility-form .drive-setup-policy-fields { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.drive-setup-eligibility-form .drive-setup-policy-fields label { min-width:0;font-size:10px; }
+.drive-setup-eligibility-form .drive-setup-policy-fields input { min-width:0;height:38px;border-radius:6px;font-size:12px; }
+.drive-setup-eligibility-form .drive-setup-manual-upload { min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:13px;border-radius:8px; }
+.drive-setup-eligibility-form .drive-setup-manual-upload p { max-width:680px;font-size:10px; }
+.drive-setup-eligibility-form .drive-setup-eligibility-preview { min-width:0;gap:10px;padding:13px;border:1px solid #353d49;border-radius:8px;background:#151a21;box-shadow:none; }
+.drive-setup-eligibility-form .drive-setup-preview-summary { grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.drive-setup-eligibility-form .drive-setup-preview-summary>div { min-width:0;padding:10px 12px;border:1px solid #353d49;border-radius:6px;background:transparent; }
+.drive-setup-eligibility-form .drive-setup-preview-summary strong { font-size:18px; }
+.drive-setup-eligibility-form .drive-setup-preview-summary span { font-size:10px;line-height:1.35; }
+.drive-setup-eligibility-form .drive-setup-preview-toolbar { display:grid;grid-template-columns:minmax(210px,280px) minmax(180px,1fr) auto;gap:10px;min-width:0; }
+.drive-setup-eligibility-form .drive-setup-preview-toolbar>label:first-child { min-width:0; }
+.drive-setup-eligibility-form .drive-setup-preview-toolbar select { max-width:100%;height:36px;border-radius:6px; }
+.drive-setup-eligibility-form .drive-setup-preview-toolbar .table-search { min-width:0;max-width:none;border-radius:6px; }
+.drive-setup-eligibility-form .drive-setup-preview-toolbar>span { margin-left:0;text-align:right; }
+.drive-setup-eligibility-form .drive-setup-eligibility-table { width:100%;max-width:100%;max-height:340px;overflow:auto;border:1px solid #353d49;border-radius:6px; }
+.drive-setup-eligibility-form .drive-setup-eligibility-table table { width:100%;min-width:900px; }
+.drive-setup-eligibility-form .drive-setup-eligibility-table th { position:sticky;top:0;z-index:2; }
+.drive-setup-eligibility-form .drive-setup-eligibility-table td { font-size:10px; }
+.drive-setup-eligibility-form .drive-setup-eligibility-table .button { min-height:30px;padding:5px 8px;font-size:9px;white-space:nowrap; }
+.drive-setup-eligibility-form>.drive-setup-footer { position:sticky;bottom:-18px;z-index:4;margin:0 -18px -18px;padding:12px 18px;background:#141920;border-top:1px solid #303844; }
+html[data-theme="light"] .drive-setup-eligibility-form .drive-setup-section-title { border-color:#e1e6ee; }
+html[data-theme="light"] .drive-setup-eligibility-form .drive-setup-rule-section,html[data-theme="light"] .drive-setup-eligibility-form .drive-setup-policy-box,html[data-theme="light"] .drive-setup-eligibility-form .drive-setup-eligibility-preview { border-color:#d9dfe8;background:#fff; }
+html[data-theme="light"] .drive-setup-eligibility-form .drive-setup-preview-summary>div { border-color:#e1e6ee;background:#fff; }
+html[data-theme="light"] .drive-setup-eligibility-form>.drive-setup-footer { border-color:#e1e6ee;background:#fff; }
+@media(max-width:900px) { .drive-setup-eligibility-form .drive-setup-policy-box { grid-template-columns:1fr; }.drive-setup-eligibility-form .drive-setup-policy-fields { max-width:540px; } }
+@media(max-width:760px) { .drive-setup-content { padding:16px; }.drive-setup-eligibility-form .drive-setup-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.drive-setup-eligibility-form .drive-setup-preview-toolbar { grid-template-columns:1fr; }.drive-setup-eligibility-form .drive-setup-preview-toolbar>span { text-align:left; }.drive-setup-eligibility-form .drive-setup-footer { align-items:stretch;flex-direction:column-reverse; }.drive-setup-eligibility-form .drive-setup-footer>div { justify-content:flex-end; } }
+@media(max-width:520px) { .drive-setup-eligibility-form .drive-setup-grid,.drive-setup-eligibility-form .drive-setup-multi-grid,.drive-setup-eligibility-form .drive-setup-policy-fields,.drive-setup-eligibility-form .drive-setup-preview-summary { grid-template-columns:1fr; }.drive-setup-eligibility-form .drive-setup-wide { grid-column:auto; }.drive-setup-eligibility-form .drive-setup-manual-upload { grid-template-columns:1fr; }.drive-setup-eligibility-form .drive-setup-preview-toolbar>label:first-child { align-items:flex-start;flex-direction:column; }.drive-setup-eligibility-form>.drive-setup-footer>div { flex-wrap:wrap; }.drive-setup-eligibility-form>.drive-setup-footer>div .button { flex:1;justify-content:center; } }
+.drive-detail-eligibility { display:grid;gap:13px;width:100%;max-width:none;margin:14px 0 0; }
+.drive-detail-eligibility .drive-setup-section-title { margin-bottom:0; }
+.drive-detail-eligibility .drive-setup-grid input,.drive-detail-eligibility .drive-setup-wide input { width:100%;min-width:0; }
+.drive-detail-eligibility .drive-setup-wide { min-width:0; }
+.drive-detail-eligibility .drive-setup-policy-fields { align-content:center; }
+.drive-detail-eligibility .drive-setup-preview-summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.drive-detail-eligibility .drive-setup-preview-toolbar { grid-template-columns:minmax(210px,280px) minmax(180px,1fr) auto; }
+.drive-detail-eligibility .drive-setup-preview-toolbar>span { margin-left:0;text-align:right; }
+.drive-detail-eligibility .drive-setup-eligibility-table { max-height:380px; }
+.drive-detail-eligibility .drive-setup-eligibility-table table { min-width:900px; }
+.drive-detail-eligibility .drive-setup-eligibility-table th { position:sticky;top:0;z-index:2; }
+.drive-detail-eligibility-footer { position:sticky;bottom:0;z-index:4;display:flex;justify-content:flex-end;gap:9px;margin:0 -18px -18px;padding:12px 18px;background:#141920;border-top:1px solid #303844; }
+html[data-theme="light"] .drive-detail-eligibility-footer { border-color:#e1e6ee;background:#fff; }
+@media(max-width:900px) { .drive-detail-eligibility .drive-setup-policy-box { grid-template-columns:1fr; }.drive-detail-eligibility .drive-setup-policy-fields { max-width:540px; } }
+@media(max-width:760px) { .drive-detail-eligibility .drive-setup-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.drive-detail-eligibility .drive-setup-preview-toolbar { grid-template-columns:1fr; }.drive-detail-eligibility .drive-setup-preview-toolbar>span { text-align:left; }.drive-detail-eligibility-footer { margin:0 -14px -14px;padding:10px 14px; } }
+@media(max-width:520px) { .drive-detail-eligibility .drive-setup-grid,.drive-detail-eligibility .drive-setup-multi-grid,.drive-detail-eligibility .drive-setup-policy-fields,.drive-detail-eligibility .drive-setup-preview-summary { grid-template-columns:1fr; }.drive-detail-eligibility .drive-setup-wide { grid-column:auto; }.drive-detail-eligibility-footer { align-items:stretch;flex-direction:column-reverse; }.drive-detail-eligibility-footer .button { justify-content:center; } }

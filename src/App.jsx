@@ -39,6 +39,7 @@ import {
   useStudentsQuery,
   useOrganizationsQuery,
   useOffersQuery,
+  useUpdateOfferStatusMutation,
   useDrivesQuery,
   useCreateStudentMutation,
   useUpdateStudentMutation,
@@ -46,6 +47,7 @@ import {
   useImportStudentsMutation,
 } from "./app/store.js";
 import { api } from "./services/api.js";
+import { clearSession, hasActiveSession, sessionExpiryMs, SESSION_EXPIRED_EVENT } from "./services/session.js";
 const RecruitmentPage = lazy(() => import("./pages/RecruitmentPage.jsx"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.jsx"));
 const OrganizationsPage = lazy(() => import("./pages/OrganizationsPage.jsx"));
@@ -72,7 +74,7 @@ function App() {
     localStorage.getItem("placement_theme") === "dark" ? "dark" : "light",
   );
   const [signedIn, setSignedIn] = useState(
-    Boolean(localStorage.getItem("placement_access_token")),
+    hasActiveSession(),
   );
   const [user, setUser] = useState(() =>
     JSON.parse(localStorage.getItem("placement_user") || "{}"),
@@ -82,6 +84,38 @@ function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("placement_theme", theme);
   }, [theme]);
+  const signOut = async () => {
+    try {
+      await api.post("/auth/logout");
+    } finally {
+      clearSession();
+      setSidebarOpen(false);
+      setUserMenuOpen(false);
+      setUser({});
+      setSignedIn(false);
+    }
+  };
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    const expiresAt = sessionExpiryMs();
+    const expire = () => { void signOut(); };
+    if (!expiresAt || expiresAt <= Date.now()) {
+      expire();
+      return undefined;
+    }
+    const scheduleExpiryCheck = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) expire();
+      else timer = window.setTimeout(scheduleExpiryCheck, Math.min(remaining, 2_147_000_000));
+    };
+    let timer;
+    scheduleExpiryCheck();
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
+    };
+  }, [signedIn]);
   const current =
     nav.find((item) => item.to === location.pathname)?.label ||
     (location.pathname.startsWith("/recruitment/drives/")
@@ -113,18 +147,6 @@ function App() {
     (location.pathname.startsWith("/recruitment/drives/") &&
       allowedNav.some((item) => item.to === "/recruitment")) ||
     location.pathname === "/settings";
-  const signOut = async () => {
-    try {
-      await api.post("/auth/logout");
-    } finally {
-      localStorage.removeItem("placement_access_token");
-      localStorage.removeItem("placement_user");
-      setSidebarOpen(false);
-      setUserMenuOpen(false);
-      setUser({});
-      setSignedIn(false);
-    }
-  };
   return (
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
@@ -259,6 +281,7 @@ function Login({ onSignedIn }) {
   const [error, setError] = useState("");
   const finishSignIn = (payload) => {
     localStorage.setItem("placement_access_token", payload.data.accessToken);
+    localStorage.setItem("placement_expires_at", String(payload.data.expiresAt));
     localStorage.setItem("placement_user", JSON.stringify(payload.data.user));
     onSignedIn(payload.data.user);
   };
@@ -770,7 +793,7 @@ function Dashboard() {
   const metricsCards = [
     ["Total Students", m?.totalStudents, GraduationCap],
     ["Eligible Students", m?.eligibleStudents, ShieldCheck],
-    ["Placed (any offer)", m?.placedStudents, BriefcaseBusiness],
+    ["Placed (passed final round)", m?.placedStudents, BriefcaseBusiness],
     ["Eligible placement %", m ? `${m.placementRate}%` : null, ArrowUpRight],
     ["Joined", m?.joined, ArrowUpRight],
     ["Not Joined", m?.notJoined, ArrowDownRight],
@@ -1227,7 +1250,7 @@ const pageConfig = {
     icon: BriefcaseBusiness,
     endpoint: useOffersQuery,
     action: "Add offer",
-    columns: ["Student", "Organization", "Offer type", "CTC", "Status"],
+    columns: ["Student", "Drive", "Organization", "Offer type", "CTC", "Status"],
   },
   organizations: {
     title: "Organizations",
@@ -1248,6 +1271,8 @@ const pageConfig = {
 };
 function DataPage({ type }) {
   const cfg = pageConfig[type];
+  const currentUser = JSON.parse(localStorage.getItem("placement_user") || "{}");
+  const canWriteOffers = currentUser.role === "admin" || currentUser.permissions?.includes("offers:write");
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(false);
@@ -1262,13 +1287,15 @@ function DataPage({ type }) {
     skip: type !== "organizations",
   });
   const offersQuery = useOffersQuery(undefined, { skip: type !== "offers" });
+  const [updateOfferStatus] = useUpdateOfferStatusMutation();
   const drivesQuery = useDrivesQuery(undefined, { skip: type !== "drives" });
-  const query = {
+  const baseQuery = {
     students: studentsQuery,
     organizations: organizationsQuery,
     offers: offersQuery,
     drives: drivesQuery,
   }[type];
+  const query = baseQuery;
   const payload = query.data?.data;
   const rows = Array.isArray(payload) ? payload : payload?.items || [];
   const filtered = rows.filter((row) =>
@@ -1307,6 +1334,7 @@ function DataPage({ type }) {
         : type === "offers"
           ? filtered.map((r) => [
               r.students?.full_name || r.studentName || r.student_name,
+              r.drive_title || r.campus_drives?.title || "—",
               r.organizations?.name ||
                 r.organizationName ||
                 r.organization_name,
@@ -1314,7 +1342,19 @@ function DataPage({ type }) {
               (r.ctcLpa ?? r.ctc_lpa) != null
                 ? `₹${r.ctcLpa ?? r.ctc_lpa} LPA`
                 : "—",
-              <span className={`status-pill ${r.status}`}>{r.status}</span>,
+              r.id ? (
+                <select
+                  aria-label={`Offer status for ${r.students?.full_name || "student"} at ${r.drive_title || "drive"}`}
+                  value={r.status || "pending"}
+                  onChange={event => updateOfferStatus({id:r.id,status:event.target.value})}
+                  disabled={!canWriteOffers}
+                >
+                  <option value="pending">Pending</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="rejected">Declined</option>
+                  <option value="withdrawn">Withdrawn</option>
+                </select>
+              ) : <span className={`status-pill ${r.status}`}>{r.status}</span>,
             ])
           : filtered.map((r) => [
               r.title || r.role,
