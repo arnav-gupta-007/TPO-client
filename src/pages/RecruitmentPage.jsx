@@ -296,7 +296,10 @@ export default function RecruitmentPage({ detailOnly = false }) {
     canWrite =
       user.role === "admin" || user.permissions?.includes("drives:write"),
     canRecruitmentWrite =
-      user.role === "admin" || user.permissions?.includes("recruitment:write");
+      user.role === "admin" || user.permissions?.includes("recruitment:write"),
+    canEditAttendance =
+      canRecruitmentWrite ||
+      user.permissions?.includes("recruitment:attendance");
   const driveFetchId = useRef(0);
   const [drives, setDrives] = useState([]),
     [options, setOptions] = useState({
@@ -687,6 +690,10 @@ export default function RecruitmentPage({ detailOnly = false }) {
   }
 
   async function previewEligibility() {
+    if (rules.academic_filter_error) {
+      setError("The selected department and level have no matching courses.");
+      return;
+    }
     setBusy(true);
     setError("");
     setPreview(null);
@@ -1363,6 +1370,82 @@ export default function RecruitmentPage({ detailOnly = false }) {
                       <div className="drive-setup-rule-heading">
                         <span className="drive-setup-rule-number">01</span>
                         <div>
+                          <span className="eyebrow">DRIVE ELIGIBILITY</span>
+                          <h4>Who can apply to this drive?</h4>
+                          <p>
+                            Filter courses by department and level, then select
+                            matching specializations and graduation batches.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="drive-setup-multi-grid">
+                        <EligibilityAcademicFilters
+                          courses={options.courses}
+                          selectedCourseIds={rules.course_ids}
+                          selectedSpecializations={rules.specializations}
+                          onChange={changeRules}
+                        />
+                        <MultiSelectDropdown
+                          label="Graduation batches"
+                          placeholder="All batches"
+                          options={options.batches.map((batch) => ({
+                            value: batch,
+                            label: String(batch),
+                          }))}
+                          selected={rules.batches}
+                          onToggle={(value) => changeArray("batches", value)}
+                        />
+                        <MultiSelectDropdown
+                          label="Allowed placement statuses"
+                          placeholder="Choose placement statuses"
+                          options={[
+                            ["unplaced", "Unplaced"],
+                            ["placed", "Placed"],
+                            ["internship", "Internship"],
+                            ["opted_out", "Opted out"],
+                            ["debarred", "Debarred"],
+                          ].map(([value, label]) => ({ value, label }))}
+                          selected={rules.allowed_placement_statuses}
+                          onToggle={(value) => {
+                            if (
+                              rules.allowed_placement_statuses.includes(
+                                value,
+                              ) &&
+                              rules.allowed_placement_statuses.length === 1
+                            )
+                              return;
+                            changeRules({
+                              allowed_placement_statuses:
+                                rules.allowed_placement_statuses.includes(value)
+                                  ? rules.allowed_placement_statuses.filter(
+                                      (item) => item !== value,
+                                    )
+                                  : [
+                                      ...rules.allowed_placement_statuses,
+                                      value,
+                                    ],
+                            });
+                          }}
+                        />
+                        <label className="drive-setup-toggle">
+                          <input
+                            type="checkbox"
+                            checked={rules.exclude_students_with_offers}
+                            onChange={(event) =>
+                              changeRules({
+                                exclude_students_with_offers:
+                                  event.target.checked,
+                              })
+                            }
+                          />
+                          Exclude students with active offers
+                        </label>
+                      </div>
+                    </section>
+                    <section className="drive-setup-rule-section">
+                      <div className="drive-setup-rule-heading">
+                        <span className="drive-setup-rule-number">02</span>
+                        <div>
                           <span className="eyebrow">GENERAL ELIGIBILITY</span>
                           <h4>Academic and backlog requirements</h4>
                           <p>
@@ -1423,103 +1506,8 @@ export default function RecruitmentPage({ detailOnly = false }) {
                         ))}
                       </div>
                     </section>
-                    <section className="drive-setup-rule-section">
-                      <div className="drive-setup-rule-heading">
-                        <span className="drive-setup-rule-number">02</span>
-                        <div>
-                          <span className="eyebrow">DRIVE ELIGIBILITY</span>
-                          <h4>Who can apply to this drive?</h4>
-                          <p>
-                            Choose courses, graduation batches, specializations,
-                            and placement statuses.
-                          </p>
-                        </div>
-                      </div>
-                      <div className="drive-setup-multi-grid">
-                        <MultiSelectDropdown
-                          label="Eligible courses"
-                          placeholder="All courses"
-                          options={options.courses.map((course) => ({
-                            value: course.id,
-                            label: course.name,
-                          }))}
-                          selected={rules.course_ids}
-                          onToggle={(value) => changeArray("course_ids", value)}
-                        />
-                        <MultiSelectDropdown
-                          label="Graduation batches"
-                          placeholder="All batches"
-                          options={options.batches.map((batch) => ({
-                            value: batch,
-                            label: String(batch),
-                          }))}
-                          selected={rules.batches}
-                          onToggle={(value) => changeArray("batches", value)}
-                        />
-                        <label className="drive-setup-wide">
-                          Specializations
-                          <input
-                            value={rules.specializations.join(", ")}
-                            onChange={(event) =>
-                              changeRules({
-                                specializations: event.target.value
-                                  .split(",")
-                                  .map((value) => value.trim())
-                                  .filter(Boolean),
-                              })
-                            }
-                            placeholder="Finance, Marketing"
-                          />
-                        </label>
-                        <MultiSelectDropdown
-                          label="Allowed placement statuses"
-                          placeholder="Choose placement statuses"
-                          options={[
-                            ["unplaced", "Unplaced"],
-                            ["placed", "Placed"],
-                            ["internship", "Internship"],
-                            ["opted_out", "Opted out"],
-                            ["debarred", "Debarred"],
-                          ].map(([value, label]) => ({ value, label }))}
-                          selected={rules.allowed_placement_statuses}
-                          onToggle={(value) => {
-                            if (
-                              rules.allowed_placement_statuses.includes(
-                                value,
-                              ) &&
-                              rules.allowed_placement_statuses.length === 1
-                            )
-                              return;
-                            changeRules({
-                              allowed_placement_statuses:
-                                rules.allowed_placement_statuses.includes(value)
-                                  ? rules.allowed_placement_statuses.filter(
-                                      (item) => item !== value,
-                                    )
-                                  : [
-                                      ...rules.allowed_placement_statuses,
-                                      value,
-                                    ],
-                            });
-                          }}
-                        />
-                        <label className="drive-setup-toggle">
-                          <input
-                            type="checkbox"
-                            checked={rules.exclude_students_with_offers}
-                            onChange={(event) =>
-                              changeRules({
-                                exclude_students_with_offers:
-                                  event.target.checked,
-                              })
-                            }
-                          />
-                          Exclude students with active offers
-                        </label>
-                      </div>
-                    </section>
-                    <section className="drive-setup-policy-box">
-                      <div className="drive-setup-rule-heading">
+                    <details className="drive-setup-policy-box drive-setup-collapsible">
+                      <summary className="drive-setup-rule-heading">
                         <span className="drive-setup-rule-number is-policy">
                           03
                         </span>
@@ -1532,7 +1520,7 @@ export default function RecruitmentPage({ detailOnly = false }) {
                             students.
                           </p>
                         </div>
-                      </div>
+                      </summary>
                       <div className="drive-setup-policy-fields">
                         <label>
                           Maximum registered drives
@@ -1563,9 +1551,8 @@ export default function RecruitmentPage({ detailOnly = false }) {
                           />
                         </label>
                       </div>
-                    </section>
-                    <div className="eligibility-manual-upload drive-setup-manual-upload">
-                      <div>
+                    <div className="eligibility-manual-upload drive-setup-manual-upload drive-setup-combined-manual">
+                      <div className="drive-setup-manual-summary">
                         <strong>Manual eligibility decisions</strong>
                         <p>
                           Upload student-specific include or exclude decisions.
@@ -1636,6 +1623,7 @@ export default function RecruitmentPage({ detailOnly = false }) {
                         </>
                       )}
                     </div>
+                    </details>
                     {preview && (
                       <section className="drive-setup-eligibility-preview">
                         <div className="drive-setup-preview-summary">
@@ -1911,6 +1899,7 @@ export default function RecruitmentPage({ detailOnly = false }) {
                   <RoundsTab
                     drive={selected}
                     canWrite={canRecruitmentWrite}
+                    canEditAttendance={canEditAttendance}
                     skipped={skippedSetupTabs.includes("rounds")}
                     onResolved={() => resolveSetupTab("rounds")}
                     onStatusChange={refreshDriveStatuses}
@@ -1940,8 +1929,9 @@ export default function RecruitmentPage({ detailOnly = false }) {
       </div>
       {createOpen && (
         <DriveSetupWizard
-          key={driveId || "new"}
+          key={`${driveId || "new"}-${searchParams.get("organization_id") || ""}`}
           resumeDriveId={driveId || "new"}
+          initialOrganizationId={searchParams.get("organization_id") || ""}
           organizations={options.organizations}
           courses={options.courses}
           batches={options.batches}
@@ -2219,10 +2209,16 @@ function DriveSetupWizard({
   onComplete,
   onSkippedTabsChange = () => {},
   resumeDriveId = "new",
+  initialOrganizationId = "",
 }) {
   const draft = readDriveSetupDraft(resumeDriveId),
     [step, setStep] = useState(draft?.step || 1),
-    [form, setForm] = useState(draft?.form || initialDrive),
+    [form, setForm] = useState({
+      ...(draft?.form || initialDrive),
+      ...(initialOrganizationId
+        ? { organization_id: initialOrganizationId }
+        : {}),
+    }),
     [description, setDescription] = useState(draft?.description || ""),
     [otherDetails, setOtherDetails] = useState(draft?.otherDetails || ""),
     [jdFile, setJdFile] = useState(null),
@@ -2575,6 +2571,10 @@ function DriveSetupWizard({
     }
   }
   async function previewEligibility() {
+    if (rules.academic_filter_error) {
+      setError("The selected department and level have no matching courses.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -2850,7 +2850,7 @@ function DriveSetupWizard({
                     <option value="">Select purpose</option>
                     <option>Full-time placement</option>
                     <option>Internship</option>
-                    <option>Pre-placement talk</option>
+                    <option>On-the-job training (OJT)</option>
                     <option>Apprenticeship</option>
                     <option>Other</option>
                   </select>
@@ -3077,6 +3077,82 @@ function DriveSetupWizard({
                 <div className="drive-setup-rule-heading">
                   <span className="drive-setup-rule-number">01</span>
                   <div>
+                    <span className="eyebrow">DRIVE ELIGIBILITY</span>
+                    <h4>Who can apply to this drive?</h4>
+                    <p>
+                      Filter courses by department and level, then choose
+                      matching specializations and graduation batches.
+                    </p>
+                  </div>
+                </div>
+                <div className="drive-setup-multi-grid">
+                  <EligibilityAcademicFilters
+                    courses={courses}
+                    selectedCourseIds={rules.course_ids}
+                    selectedSpecializations={rules.specializations}
+                    onChange={changeRules}
+                  />
+                  <MultiSelectDropdown
+                    label="Graduation batches"
+                    placeholder="All batches"
+                    options={batches.map((batch) => ({
+                      value: batch,
+                      label: String(batch),
+                    }))}
+                    selected={rules.batches}
+                    onToggle={(value) =>
+                      changeRules({
+                        batches: rules.batches.includes(value)
+                          ? rules.batches.filter((item) => item !== value)
+                          : [...rules.batches, value],
+                      })
+                    }
+                  />
+                  <MultiSelectDropdown
+                    label="Allowed placement statuses"
+                    placeholder="Choose placement statuses"
+                    options={[
+                      ["unplaced", "Unplaced"],
+                      ["placed", "Placed"],
+                      ["internship", "Internship"],
+                      ["opted_out", "Opted out"],
+                      ["debarred", "Debarred"],
+                    ].map(([value, label]) => ({ value, label }))}
+                    selected={rules.allowed_placement_statuses}
+                    onToggle={(value) => {
+                      if (
+                        rules.allowed_placement_statuses.includes(value) &&
+                        rules.allowed_placement_statuses.length === 1
+                      )
+                        return;
+                      changeRules({
+                        allowed_placement_statuses:
+                          rules.allowed_placement_statuses.includes(value)
+                            ? rules.allowed_placement_statuses.filter(
+                                (item) => item !== value,
+                              )
+                            : [...rules.allowed_placement_statuses, value],
+                      });
+                    }}
+                  />
+                  <label className="drive-setup-toggle">
+                    <input
+                      type="checkbox"
+                      checked={rules.exclude_students_with_offers}
+                      onChange={(event) =>
+                        changeRules({
+                          exclude_students_with_offers: event.target.checked,
+                        })
+                      }
+                    />
+                    Exclude students with active offers
+                  </label>
+                </div>
+              </section>
+              <section className="drive-setup-rule-section">
+                <div className="drive-setup-rule-heading">
+                  <span className="drive-setup-rule-number">02</span>
+                  <div>
                     <span className="eyebrow">GENERAL ELIGIBILITY</span>
                     <h4>Academic and backlog requirements</h4>
                     <p>
@@ -3137,109 +3213,8 @@ function DriveSetupWizard({
                   ))}
                 </div>
               </section>
-              <section className="drive-setup-rule-section">
-                <div className="drive-setup-rule-heading">
-                  <span className="drive-setup-rule-number">02</span>
-                  <div>
-                    <span className="eyebrow">DRIVE ELIGIBILITY</span>
-                    <h4>Who can apply to this drive?</h4>
-                    <p>
-                      Choose eligible courses, graduation batches,
-                      specializations, and placement statuses.
-                    </p>
-                  </div>
-                </div>
-                <div className="drive-setup-multi-grid">
-                  <MultiSelectDropdown
-                    label="Eligible courses"
-                    placeholder="All courses"
-                    options={courses.map((course) => ({
-                      value: course.id,
-                      label: course.name,
-                    }))}
-                    selected={rules.course_ids}
-                    onToggle={(value) =>
-                      changeRules({
-                        course_ids: rules.course_ids.includes(value)
-                          ? rules.course_ids.filter((id) => id !== value)
-                          : [...rules.course_ids, value],
-                      })
-                    }
-                  />
-                  <MultiSelectDropdown
-                    label="Graduation batches"
-                    placeholder="All batches"
-                    options={batches.map((batch) => ({
-                      value: batch,
-                      label: String(batch),
-                    }))}
-                    selected={rules.batches}
-                    onToggle={(value) =>
-                      changeRules({
-                        batches: rules.batches.includes(value)
-                          ? rules.batches.filter((item) => item !== value)
-                          : [...rules.batches, value],
-                      })
-                    }
-                  />
-                  <label className="drive-setup-wide">
-                    Specializations (comma separated)
-                    <input
-                      value={rules.specializations.join(", ")}
-                      onChange={(event) =>
-                        changeRules({
-                          specializations: event.target.value
-                            .split(",")
-                            .map((value) => value.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      placeholder="Finance, Marketing"
-                    />
-                  </label>
-                  <MultiSelectDropdown
-                    label="Allowed placement statuses"
-                    placeholder="Choose placement statuses"
-                    options={[
-                      ["unplaced", "Unplaced"],
-                      ["placed", "Placed"],
-                      ["internship", "Internship"],
-                      ["opted_out", "Opted out"],
-                      ["debarred", "Debarred"],
-                    ].map(([value, label]) => ({ value, label }))}
-                    selected={rules.allowed_placement_statuses}
-                    onToggle={(value) => {
-                      if (
-                        rules.allowed_placement_statuses.includes(value) &&
-                        rules.allowed_placement_statuses.length === 1
-                      )
-                        return;
-                      changeRules({
-                        allowed_placement_statuses:
-                          rules.allowed_placement_statuses.includes(value)
-                            ? rules.allowed_placement_statuses.filter(
-                                (item) => item !== value,
-                              )
-                            : [...rules.allowed_placement_statuses, value],
-                      });
-                    }}
-                  />
-                  <label className="drive-setup-toggle">
-                    <input
-                      type="checkbox"
-                      checked={rules.exclude_students_with_offers}
-                      onChange={(event) =>
-                        changeRules({
-                          exclude_students_with_offers: event.target.checked,
-                        })
-                      }
-                    />
-                    Exclude students with active offers
-                  </label>
-                </div>
-              </section>
-              <section className="drive-setup-policy-box">
-                <div className="drive-setup-rule-heading">
+              <details className="drive-setup-policy-box drive-setup-collapsible">
+                <summary className="drive-setup-rule-heading">
                   <span className="drive-setup-rule-number is-policy">03</span>
                   <div>
                     <span className="eyebrow">COLLEGE ELIGIBILITY</span>
@@ -3250,7 +3225,7 @@ function DriveSetupWizard({
                       below.
                     </p>
                   </div>
-                </div>
+                </summary>
                 <div className="drive-setup-policy-fields">
                   <label>
                     Maximum registered drives
@@ -3281,9 +3256,8 @@ function DriveSetupWizard({
                     />
                   </label>
                 </div>
-              </section>
-              <div className="eligibility-manual-upload drive-setup-manual-upload">
-                <div>
+              <div className="eligibility-manual-upload drive-setup-manual-upload drive-setup-combined-manual">
+                <div className="drive-setup-manual-summary">
                   <strong>Manual eligibility decisions</strong>
                   <p>
                     Upload student-specific include or exclude decisions.
@@ -3341,6 +3315,7 @@ function DriveSetupWizard({
                   </>
                 )}
               </div>
+              </details>
               {preview && (
                 <section className="drive-setup-eligibility-preview">
                   <div className="drive-setup-preview-summary">
@@ -3625,6 +3600,90 @@ function MultiSelectDropdown({
       </div>
     </details>
   );
+}
+
+function EligibilityAcademicFilters({
+  courses,
+  selectedCourseIds,
+  selectedSpecializations,
+  onChange,
+}) {
+  const [department, setDepartment] = useState("");
+  const [level, setLevel] = useState("");
+  const departments = useMemo(
+    () => [...new Set(courses.map((course) => course.school).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [courses],
+  );
+  const levels = useMemo(
+    () => [...new Set(courses.map((course) => course.level).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [courses],
+  );
+  const filteredCourses = courses.filter(
+    (course) => (!department || course.school === department) && (!level || course.level === level),
+  );
+  const hasAcademicFilter = Boolean(department || level);
+  const visibleCourses = filteredCourses;
+  const specializationOptions = [...new Set(
+    courses.filter((course) => selectedCourseIds.includes(course.id)).flatMap((course) => course.specializations || []),
+  )].sort((a, b) => a.localeCompare(b));
+  function toggleCourse(courseId) {
+    const nextCourseIds = selectedCourseIds.includes(courseId)
+      ? selectedCourseIds.filter((id) => id !== courseId)
+      : [...selectedCourseIds, courseId];
+    const validSpecializations = new Set(
+      courses.filter((course) => nextCourseIds.includes(course.id)).flatMap((course) => course.specializations || []),
+    );
+    onChange({
+      course_ids: nextCourseIds,
+      specializations: selectedSpecializations.filter((value) => validSpecializations.has(value)),
+      academic_filter_error: false,
+    });
+  }
+  function applyAcademicFilters(nextDepartment, nextLevel) {
+    setDepartment(nextDepartment);
+    setLevel(nextLevel);
+    const matching = courses.filter(
+      (course) => (!nextDepartment || course.school === nextDepartment) && (!nextLevel || course.level === nextLevel),
+    );
+    const validSpecializations = new Set(matching.flatMap((course) => course.specializations || []));
+    onChange({
+      course_ids: nextDepartment || nextLevel ? matching.map((course) => course.id) : [],
+      specializations: selectedSpecializations.filter((value) => validSpecializations.has(value)),
+      academic_filter_error: hasAcademicFilter && matching.length === 0,
+    });
+  }
+  return <>
+    <label className="drive-eligibility-filter">Department
+      <select value={department} onChange={(event) => applyAcademicFilters(event.target.value, level)}>
+        <option value="">All departments</option>{departments.map((item) => <option value={item} key={item}>{item}</option>)}
+      </select>
+    </label>
+    <label className="drive-eligibility-filter">Level
+      <select value={level} onChange={(event) => applyAcademicFilters(department, event.target.value)}>
+        <option value="">All levels</option>{levels.map((item) => <option value={item} key={item}>{item}</option>)}
+      </select>
+    </label>
+    <MultiSelectDropdown
+      label="Eligible courses"
+      placeholder="All courses"
+      options={visibleCourses.map((course) => ({ value: course.id, label: course.name }))}
+      selected={selectedCourseIds}
+      onToggle={toggleCourse}
+    />
+    {hasAcademicFilter && filteredCourses.length === 0 && <p className="drive-eligibility-no-courses">No courses match this department and level.</p>}
+    <MultiSelectDropdown
+      label="Specializations"
+      placeholder={selectedCourseIds.length ? "All specializations" : "Choose a course first"}
+      options={specializationOptions.map((value) => ({ value, label: value }))}
+      selected={selectedSpecializations}
+      onToggle={(value) => onChange({
+        specializations: selectedSpecializations.includes(value)
+          ? selectedSpecializations.filter((item) => item !== value)
+          : [...selectedSpecializations, value],
+        academic_filter_error: false,
+      })}
+    />
+  </>;
 }
 
 function DriveDetailsTab({ drive, canWrite, onSaved, skipped = false }) {
@@ -4239,6 +4298,7 @@ function StudentProfileModal({ student, close }) {
 function RoundsTab({
   drive,
   canWrite,
+  canEditAttendance = canWrite,
   skipped = false,
   onResolved = () => {},
   onStatusChange = () => {},
@@ -4405,8 +4465,12 @@ function RoundsTab({
     setBusy(true);
     setError("");
     try {
+      const attendanceOnly =
+        !canWrite && Object.keys(body).every((key) => key === "attendance_status");
       const r = await api.put(
-        `/recruitment/rounds/${roundId}/students/${id}`,
+        attendanceOnly
+          ? `/recruitment/rounds/${roundId}/students/${id}/attendance`
+          : `/recruitment/rounds/${roundId}/students/${id}`,
         body,
       );
       setPeople((rows) =>
@@ -4619,7 +4683,7 @@ function RoundsTab({
                       roundId={currentRound.id}
                       roundName={currentRound.name}
                       people={people}
-                      canWrite={canWrite}
+                      canWrite={canEditAttendance}
                       locked={attendanceLocked}
                       onComplete={async () => {
                         const refreshed = await api.get(
@@ -4722,7 +4786,7 @@ function RoundsTab({
                                       type="checkbox"
                                       checked={present}
                                       disabled={
-                                        !canWrite || busy || attendanceLocked
+                                        !canEditAttendance || busy || attendanceLocked
                                       }
                                       aria-label={`${present ? "Mark absent" : "Mark present"} for ${s.full_name}`}
                                       onChange={(e) =>

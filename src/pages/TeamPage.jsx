@@ -8,7 +8,7 @@ const permissionGroups=[
   {title:'Organizations',items:[['organizations:read','View organizations'],['organizations:write','Add and edit organizations']]},
   {title:'Placements & offers',items:[['offers:read','View offers'],['offers:write','Manage offers']]},
   {title:'Campus drives',items:[['drives:read','View campus drives'],['drives:write','Manage campus drives']]},
-  {title:'Recruitment',items:[['recruitment:read','View recruitment processes'],['recruitment:write','Manage processes and outcomes']]},
+  {title:'Recruitment',items:[['recruitment:read','View recruitment processes'],['recruitment:attendance','Edit drive attendance only'],['recruitment:write','Manage processes and outcomes']]},
   {title:'Analytics & settings',items:[['analytics:read','View analytics'],['settings:read','View settings']]},
 ];
 const viewerPermissionGroups=permissionGroups.map(group=>({...group,items:group.items.filter(([permission])=>permission.endsWith(':read'))})).filter(group=>group.items.length);
@@ -25,7 +25,7 @@ export default function TeamPage(){
   function openCreate(){setForm(emptyForm);setEditor({mode:'create'});setError('');}
   function openEdit(user){setForm({full_name:user.full_name||'',email:user.email||'',password:'',role:user.role,permissions:user.permissions||[]});setEditor({mode:'edit',user});setError('');}
   function setField(key,value){setForm(current=>({...current,[key]:value,...(key==='role'&&value==='viewer'?{permissions:current.permissions.filter(permission=>permission.endsWith(':read'))}:{})}));}
-  function togglePermission(permission){setForm(current=>({...current,permissions:current.permissions.includes(permission)?current.permissions.filter(item=>item!==permission):[...current.permissions,permission]}));}
+  function togglePermission(permission){setForm(current=>{const removing=current.permissions.includes(permission);let permissions=removing?current.permissions.filter(item=>item!==permission):[...current.permissions,permission];if(permission==='recruitment:attendance'&&!removing&&!permissions.includes('recruitment:read'))permissions=[...permissions,'recruitment:read'];return{...current,permissions};});}
   async function save(event){event.preventDefault();setBusy(true);setError('');try{
     if(editor.mode==='create'){
       const {data}=await api.post('/team',form);setUsers(current=>[...current,data.data].sort((a,b)=>(a.full_name||'').localeCompare(b.full_name||'')));setNotice(`Account created for ${data.data.full_name}.`);

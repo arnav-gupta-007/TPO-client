@@ -184,7 +184,10 @@ function App() {
     );
   const allowedNav = nav.filter(
     (item) =>
-      item.to === "/" ||
+      (item.to === "/" &&
+        (user.role === "admin" ||
+          user.permissions?.includes("analytics:read"))) ||
+      item.to !== "/" &&
       (item.to === "/bulk-uploads" || item.to === "/team"
         ? user.role === "admin"
         : user.role === "admin" ||
@@ -358,7 +361,7 @@ function App() {
               </Routes>
             </Suspense>
           ) : (
-            <Navigate to="/" replace />
+            <Navigate to={allowedNav[0]?.to || "/settings"} replace />
           )}
         </div>
       </main>
@@ -1088,7 +1091,7 @@ function Dashboard() {
               </article>
               <article className="panel insight-panel">
                 <PanelTitle
-                  title="Placement percentage by school"
+                  title="Placement percentage by department"
                   subtitle="Placed students / total students"
                 />
                 <div className="school-list">
@@ -1106,7 +1109,7 @@ function Dashboard() {
                     ))
                   ) : (
                     <div className="empty-list">
-                      Add school values to courses to see this summary.
+                      Add department values to courses to see this summary.
                     </div>
                   )}
                 </div>
@@ -2177,12 +2180,12 @@ function StudentDirectory({ onEdit, onProfile }) {
       />
       <section className="filter-grid" aria-label="Student filters">
         <label>
-          School
+          Department
           <select
             value={filters.school}
             onChange={(event) => setFilter("school", event.target.value)}
           >
-            <option value="">All schools</option>
+            <option value="">All departments</option>
             {options.schools?.map((value) => (
               <option key={value}>{value}</option>
             ))}
@@ -2496,7 +2499,7 @@ function CourseCatalogModal({ onClose }) {
     try {
       const { data } = await api.get("/courses");
       setCatalog(data.data.courses || []);
-      setSchools(data.data.schools || ["Management", "IT", "Commerce", "Law"]);
+      setSchools(data.data.schools || ["Engineering", "Medical", "Law"]);
       setSpecializationsEnabled(data.data.specializationsEnabled !== false);
     } catch (err) {
       setError(
@@ -2683,12 +2686,12 @@ function CourseCatalogModal({ onClose }) {
               </select>
             </label>
             <label>
-              School
+              Department
               <select
                 value={form.school}
                 onChange={(event) => setValue("school", event.target.value)}
               >
-                <option value="">Choose school (optional)</option>
+                <option value="">Choose department (optional)</option>
                 {schools.map((school) => (
                   <option value={school} key={school}>
                     {school}
@@ -2758,7 +2761,7 @@ function CourseCatalogModal({ onClose }) {
                   <tr>
                     <th>Course</th>
                     <th>Level</th>
-                    <th>School</th>
+                    <th>Department</th>
                     <th>Specializations</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -3172,7 +3175,7 @@ function StudentModal({ student, onClose }) {
                     )}
                 </select>
                 {!courseSpecializations.length && (
-                  <small>Add specialization options in Manage courses.</small>
+                  <small>Add specialization options in Courses.</small>
                 )}
               </label>
               <label>
